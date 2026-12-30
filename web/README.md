@@ -4,7 +4,7 @@
 
 ## Two interfaces, web first
 
-Design and review changes on the web first. The web target is a standard TypeScript app. Today's implementation uses JavaScript modules and CSS. Start at [portal.js](portal.js), [workspace.mjs](workspace.mjs) and [browser.mjs](browser.mjs). The native app is a separate, optimized Rust and GPUI client over the Zig core. Its views are not the browser implementation. Parity is a goal to verify for each change.
+Design and review changes on the web first. The web target is a standard TypeScript app. Today's implementation uses JavaScript modules and CSS. Start at [portal.js](portal.js), [workspace.mjs](workspace.mjs) and [browser.mjs](browser.mjs). The native app is a separate, optimized Zig and zgpui client over the Zig core. Its views are not the browser implementation. Parity is a goal to verify for each change.
 
 From the repository root, follow the [preview setup](../DEVELOPMENT.md#preview-a-local-edit) or use an existing full install.
 

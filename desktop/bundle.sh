@@ -3,12 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ "$#" == 0 ]]; then
-    cargo build --locked --release
-    binary="${CARGO_TARGET_DIR:-target}/release/grove-desktop"
+    zig build -Doptimize=ReleaseSafe "-Dcore=${GROVE_LIB_DIR:-target/core/lib}/libgrove.a"
+    binary="$PWD/zig-out/bin/Banian"
 elif [[ "$#" == 1 && -x "$1" ]]; then
     binary="$1"
 else
-    echo "usage: ./bundle.sh [path-to-built-grove-desktop]" >&2
+    echo "usage: ./bundle.sh [path-to-built-Banian]" >&2
     exit 2
 fi
 mkdir -p target
@@ -22,6 +22,8 @@ install -m 755 "${GROVE_CLI:-target/core/bin/grove}" "$app/Contents/Helpers/grov
 codesign --force --sign - "$app/Contents/Helpers/grove"
 install -m 644 Info.plist "$app/Contents/Info.plist"
 install -m 644 assets/Newsreader-OFL.txt "$app/Contents/Resources/Newsreader-OFL.txt"
+install -m 644 assets/zgpui-* "$app/Contents/Resources/"
+install -m 644 ../LICENSE "$app/Contents/Resources/Banian-LICENSE"
 plutil -lint "$app/Contents/Info.plist"
 for size in 16 32 128 256 512; do
     sips -z "$size" "$size" ../web/art/banian.png --out "$icons/icon_${size}x${size}.png" >/dev/null

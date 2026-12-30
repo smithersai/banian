@@ -20,7 +20,7 @@ The meter counts logical file bytes across both branches. “Saved” means byte
 ## Source
 
 - [Web](web) holds the website, browser workspace, [components](web/CONTROLS.md), pairing Worker and [public guides](docs).
-- [Desktop](desktop) is the native macOS client in Rust and GPUI. Both clients use the artwork in [web](web/art).
+- [Desktop](desktop) is the native macOS client in Zig and zgpui. Both clients use the artwork in [web](web/art).
 - [Hub](https://github.com/smithersai/hub) provides the Git backend and the Zig core linked into the Mac app. [SFS](https://github.com/smithersai/sfs) is a standalone filesystem library. Neither UI requires a running Hub service or an SFS mount to open local files.
 
 See [development](DEVELOPMENT.md) for builds, checks and upgrades. [MIT](LICENSE) covers Banian. See [notices](NOTICES.md) for source and font licenses.

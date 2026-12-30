@@ -36,12 +36,12 @@ On Apple silicon with the [desktop prerequisites](desktop/README.md#build-and-ve
 ```sh
 cd desktop
 ./prepare-core.sh
-cargo test --locked
+zig build test
 ./smoke.sh
 ./bundle.sh
 ```
 
-The first command in the desktop directory fetches a public, [pinned Hub revision](desktop/hub-revision) and builds only its `grove` CLI and static Zig library. No project data is sent to Hub. A clean existing checkout at the pin also works with `./prepare-core.sh /absolute/path/to/hub`. Cargo resolves dependencies in Cargo.lock. The packaged app opens local Git projects offline. It embeds its own UI and artwork. SFS is independently built and tested in [its repository](https://github.com/smithersai/sfs).
+The first command in the desktop directory fetches a public, [pinned Hub revision](desktop/hub-revision) and builds only its `grove` CLI and static Zig library. No project data is sent to Hub. A clean existing checkout at the pin also works with `./prepare-core.sh /absolute/path/to/hub`. Zig verifies the public [zgpui archive and content hash](desktop/build.zig.zon) on first build. To prepare an offline build, fetch both pins in advance and run `zig build --fetch` in `desktop`. Keep the Zig package cache, SDK, CLI and static library together for subsequent builds. The packaged app opens local Git projects offline. It embeds its own UI and artwork. SFS is independently built and tested in [its repository](https://github.com/smithersai/sfs).
 
 ## Upgrading a checkout
 

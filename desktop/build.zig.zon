@@ -1,0 +1,13 @@
+.{
+    .name = .desktop,
+    .version = "0.0.1",
+    .dependencies = .{
+        .zgpui = .{
+            .url = "https://github.com/roninjin10/zgpui/archive/d2afab3bacd0996809f9cca9cdcf3c9111bfcdf4.tar.gz",
+            .hash = "zgpui-0.1.0-dev-gyJZe9CxrgEaDpNaKEDoKrNN6-DjbKAJNOcLSO4Zunqm",
+        },
+    },
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "src", "assets" },
+    .fingerprint = 0x96105a4b0278f5b,
+}

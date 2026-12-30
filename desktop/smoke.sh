@@ -4,29 +4,34 @@ set -euo pipefail
 cd "$(dirname "$0")"
 cli="${GROVE_CLI:-$PWD/target/core/bin/grove}"
 if [[ $# == 0 ]]; then
-    cargo build --locked --features capture
-    app="${CARGO_TARGET_DIR:-target}/debug/grove-desktop"
+    zig build -Dcapture=true "-Dcore=${GROVE_LIB_DIR:-target/core/lib}/libgrove.a"
+    app="$PWD/zig-out/bin/Banian"
 else
     app="$1"
 fi
 mkdir -p target
 export GROVE_HOME="$(mktemp -d "$PWD/target/grove-ui-test.XXXXXXXX")"
 trap 'rm -rf "$GROVE_HOME"' EXIT
-repo="$GROVE_HOME/fixture"
+repo="$GROVE_HOME/fixture 桜"
 git init -q --initial-branch=main "$repo"
 mkdir "$repo/grove"
 printf '# Grove fixture\n' > "$repo/README.md"
 git -C "$repo" add README.md
 git -C "$repo" -c user.name=Grove -c user.email=grove@example.invalid -c commit.gpgSign=false commit -qm "Seed"
 head="$(git -C "$repo" rev-parse HEAD)"
-# The app reads the commit. A developer's in-progress checkout must survive too.
+# The commit, index, working file and private edit must remain distinct.
+printf 'Staged draft\n' > "$repo/README.md"
+git -C "$repo" add README.md
+git -C "$repo" ls-files --stage -z > "$GROVE_HOME/index.before"
 printf 'Local work in progress\n' > "$repo/README.md"
 before="$(shasum -a 256 "$repo/README.md")"
-unset GROVE_SMOKE GROVE_PICK GROVE_METER GROVE_COMPACT GROVE_MOUSE_PICK GROVE_GALLERY_SMOKE GROVE_PAGE GROVE_RECOVERY
+git -C "$repo" status --porcelain -z > "$GROVE_HOME/status.before"
+unset GROVE_HOST_TEST GROVE_CAPTURE GROVE_SMOKE GROVE_PICK GROVE_METER GROVE_COMPACT GROVE_MOUSE_PICK GROVE_GALLERY_SMOKE GROVE_PAGE GROVE_RECOVERY
 GROVE_CAPTURE="$GROVE_HOME/gallery.png" GROVE_HOME="$GROVE_HOME/unused" GROVE_GALLERY_SMOKE=1 "$app" --components
 test -s "$GROVE_HOME/gallery.png"
 test ! -e "$GROVE_HOME/unused"
 "$cli" branch --repo "$repo" --branch main >/dev/null
+GROVE_HOST_TEST=1 python3 -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=30, check=True)' "$app" --repo "$repo"
 GROVE_CAPTURE="$GROVE_HOME/start.png" "$app"
 GROVE_CAPTURE="$GROVE_HOME/compact.png" GROVE_COMPACT=1 "$app"
 GROVE_CAPTURE="$GROVE_HOME/mouse.png" GROVE_MOUSE_PICK=1 GROVE_PICK="$repo" "$app"
@@ -62,6 +67,7 @@ assert not state["edited"] and not state["issues"]
 '
 test "$(git -C "$repo" symbolic-ref --short HEAD)" = main
 test "$(git -C "$repo" rev-parse HEAD)" = "$head"
-git -C "$repo" diff --cached --quiet
+git -C "$repo" ls-files --stage -z | cmp - "$GROVE_HOME/index.before"
+git -C "$repo" status --porcelain -z | cmp - "$GROVE_HOME/status.before"
 test "$(shasum -a 256 "$repo/README.md")" = "$before"
-echo "Verified private edit after reopen, separate home and unchanged working tree"
+echo "Verified private edit after reopen, separate home, unchanged index and working tree"

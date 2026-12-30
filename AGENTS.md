@@ -1,6 +1,6 @@
 # Banian ownership
 
-This is the source of truth for **all Banian UI**. Change the website, browser workspace, design system, pairing experience and web guides in [web](web/AGENTS.md) and [docs](docs). Change the native Rust and GPUI client in [desktop](desktop/AGENTS.md). The [Hub](https://github.com/smithersai/hub) backend owns Git hosting, the Zig core, CLI and native API. [SFS](https://github.com/smithersai/sfs) remains an independent library. Keep interfaces explicit and never vendor another checkout or put an app view in a backend.
+This is the source of truth for **all Banian UI**. Change the website, browser workspace, design system, pairing experience and web guides in [web](web/AGENTS.md) and [docs](docs). Change the native Zig and zgpui client in [desktop](desktop/AGENTS.md). The [Hub](https://github.com/smithersai/hub) backend owns Git hosting, the Zig core, CLI and native API. [SFS](https://github.com/smithersai/sfs) remains an independent library. Keep interfaces explicit and never vendor another checkout or put an app view in a backend.
 
 Design, implement, deploy and review shared productivity features in the [web workspace](https://banian.ai/app/) first. Match that behavior in native with the same scenarios, screenshots and interaction checks at comparable sizes. Explain necessary platform differences. Keep both clients first class. The painted web homepage is separate. The planned multiplayer world is native-only.
 

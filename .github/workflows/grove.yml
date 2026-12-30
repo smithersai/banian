@@ -33,7 +33,7 @@ jobs:
       - run: npm test
 
   mac:
-    name: GPUI linked to pinned Hub core
+    name: Banian with zgpui and the pinned Hub core
     runs-on: macos-26
     timeout-minutes: 35
     defaults:
@@ -47,6 +47,7 @@ jobs:
         with:
           version: 0.17.1
       - run: ./prepare-core.sh
-      - run: cargo fmt --check
-      - run: cargo test --locked --features gpui_platform/runtime_shaders
-      - run: cargo build --locked --features capture,gpui_platform/runtime_shaders
+      - run: zig fmt --check build.zig build.zig.zon src
+      - run: zig build test --summary all
+      - run: zig build -Dcapture=true
+      - run: ./bundle.sh

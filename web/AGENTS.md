@@ -2,7 +2,7 @@
 
 The shipping web workspace at [banian.ai/app/](https://banian.ai/app/) is the source of truth for Banian product design and behavior, including Mac onboarding. The painted homepage at `/` introduces Banian. Use `/app/` to review the product.
 
-Maintain two first-class interfaces. Use standard TypeScript for web development as the web code evolves. The current browser app uses JavaScript modules (`.mjs`) and CSS. Keep the native implementation in optimized Rust and GPUI over the Zig core. The browser has its own interface. Do not plan on sharing GPUI views through WebAssembly.
+Maintain two first-class interfaces. Use standard TypeScript for web development as the web code evolves. The current browser app uses JavaScript modules (`.mjs`) and CSS. Keep the native implementation in optimized Zig and zgpui over the Zig core. The browser has its own interface. Do not plan on sharing zgpui views through WebAssembly.
 
 1. Start with the real browser workflow. Follow [the web README](README.md) to run the workspace, test desktop and mobile, and check the paired and unpaired states that apply.
 2. Iterate, test, deploy and review the web experience first. Record the deployed commit, scenario, viewport sizes, screenshots, expected results and keyboard or pointer actions. Use only disposable data in evidence.

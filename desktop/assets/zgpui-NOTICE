@@ -1,0 +1,58 @@
+zgpui
+A Zig rewrite of GPUI by Zed Industries and the GPUI contributors.
+https://github.com/zed-industries/gpui
+
+The GPUI implementation and tests have been adapted from Rust into Zig.
+The reference revision and differences are documented in this repository.
+
+Font tests include Lilex Regular, copyright 2019 The Lilex Project Authors.
+Distributed under the SIL Open Font License 1.1, see src/font/fixtures/lilex/OFL.txt.
+Grapheme data and test vectors derive from unicode-segmentation 1.14.0,
+copyright 2012-2018 The Rust Project Developers, under Apache-2.0.
+
+Line-breaking tables derive from ICU4X icu_segmenter_data 2.4.0.
+Copyright Unicode, Inc. See src/line_wrapper/UNICODE-LICENSE.txt.
+
+The layout engine uses Zafi at revision fcc8d7e9db3a3c7962f472fe48aa0b64b5f116be.
+Copyright 2026 Zafi contributors. Copyright 2018 Visly Inc. and 2026 Taffy Authors.
+Distributed under the MIT License. See vendor/zafi/LICENSE.
+
+The Linux text fixtures include Noto Sans Arabic, Noto Sans Hebrew and IBM Plex
+Sans under the SIL Open Font License. See src/linux_text/fixtures/noto/OFL.txt
+and src/linux_text/fixtures/plex/license.txt.
+
+The offline SVG renderer includes Zig SVG and z2d. Source, revisions, notices
+and licenses for these and their dependencies are in vendor/svg. See
+vendor/svg/README.md for the module list, including MPL-2.0 source files.
+
+The gallery includes GPUI example artwork, a Lucide icon and Lilex. See
+examples/media/README.md, examples/media/color.svg.LICENSE and examples/fonts/lilex/OFL.txt.
+The visual catalog includes GPUI test fixtures, IBM Plex Sans, Lilex and Noto.
+See src/visual_tests/README.md and the license files under src/visual_tests/fonts/.
+
+The Linux glyph rasterizer adapts Zeno 0.3.3 and Swash 0.2, copyright 2020
+Chad Brokaw, and Skrifa 0.40.0, copyright the Fontations authors.
+These adaptations are distributed under the Apache License 2.0.
+See src/linux_text/coverage.zig and src/linux_text/raster.zig.
+
+The Linux shaping and fallback implementation adapts cosmic-text 0.19.0
+and unicode-linebreak 0.1.5 by Axel Forsman under the Apache License 2.0.
+See src/linux_text/word_break.zig, metrics.zig and fallback.zig.
+
+The SVG path renderer adapts tiny-skia and tiny-skia-path 0.12.0,
+copyright The Android Open Source Project, Google Inc. and Yevhenii
+Reizner. The BSD 3-Clause notices and terms are in
+src/svg_renderer/coverage/LICENSE. Mask processing also adapts resvg
+0.49.0, copyright 2019 the Resvg Authors, under Apache-2.0.
+
+The GPU atlas placement rules are adapted from etagere 0.3.1 by Nicolas
+Silva under Apache-2.0. See https://github.com/nical/etagere.
+
+The OpenEXR decoder adapts exr 1.74.3 and the OpenEXR image format.
+See src/image_codec/exr/LICENSE.md for BSD-3-Clause notices and terms.
+The TIFF fax codewords use fax 0.2.7 under the MIT license.
+See src/image_codec/tiff/fax_codes.zig for its copyright and terms.
+
+Font selection adapts zed-font-kit 94b0f281 under Apache-2.0.
+Copyright 2018 The Pathfinder Project Developers.
+See https://github.com/zed-industries/font-kit.
