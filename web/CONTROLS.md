@@ -9,7 +9,7 @@ Use [primary.css](primary.css) for all primary buttons and [controls.css](contro
 | Surface | Components to exercise |
 | --- | --- |
 | Workspace entry | Primary folder action, Advanced disclosure, labeled public repository input, secondary submit, status |
-| Branch toolbar | Secondary actions, branch selector, naming field, validation, submit and recovery |
+| Branch toolbar | Secondary actions, branch selector, naming field, validation, submit and recovery. Local folders also show Download branch ZIP, its file scope and a status message. |
 | Browser editor | Search, file rows, empty state, editable text and download availability |
 | App bar | Navigation, tab storage summary and breakdown, connection state |
 | Guided tour | Gold Connect agent actions, local setup, close action, captions and approval |

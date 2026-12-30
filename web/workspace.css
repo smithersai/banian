@@ -22,6 +22,13 @@
 .branch-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
 .branch-bar strong { margin-right: auto; overflow-wrap: anywhere }
 .branch-bar select { max-width: 50% }
+.branch-export { display: contents }
+.branch-export > span {
+  flex-basis: 100%; margin-top: -6px; font-size: 14px; line-height: 1.4;
+  color: var(--grove-sage); text-wrap: pretty; text-align: right
+}
+.branch-export [role=status] { color: var(--grove-ink) }
+.branch-export [role=status]:empty { display: none }
 
 .tree-pane, .source-pane { display:flex; flex-direction: column; gap: 8px; min-width: 0; height: 60svh }
 #workspace .tree-pane input { flex: none; width: 100% }
@@ -39,6 +46,7 @@
     background-image: radial-gradient(ellipse, #041d21e6 14%,#05202273 80%), url(/art/mobile.webp)
   }
   .worktree-desk { grid-template-columns: minmax(0,1fr) }
+  .branch-export > span { text-align: left }
   .tree-pane { height: 22svh }
   #workspace .g-secondary { padding: 9px 11px; font-size: 14px }
 }

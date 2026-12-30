@@ -55,7 +55,7 @@ export function textVersion(bytes) {
 
 // A local browser workspace. File handles, edits and branches live only in this tab.
 // WorkOS identity is never sent to GitHub or exchanged for a Cloud permission.
-export function mount(root) {
+export function mount(root, branchExport) {
   const home = el("div", "", "desk")
   const welcome = el("h2", "Your workspace")
   const local = el("input")
@@ -140,7 +140,7 @@ export function mount(root) {
     let name
     for (const file of local.files) {
       const [dir, ...parts] = file.webkitRelativePath.split("/")
-      if (parts.includes(".git")) continue
+      if (dir.toLowerCase() === ".git" || parts.some(part => part.toLowerCase() === ".git")) continue
       name = dir
       files.set(parts.join("/"), file)
     }
@@ -179,6 +179,15 @@ export function mount(root) {
     // and all branches sharing this version reuse the same bytes.
     const snapshots = new WeakMap()
     let preview, version, current, pendingFile, reading = 0
+    const archive = git ? null : branchExport?.(files.size, () => {
+      // Export the displayed version, including pinned fork bytes. Never
+      // re-encode a file from the textarea or fetch a GitHub tree.
+      const displayed = preview
+      return {
+        branch, files: copies.get(branch),
+        read: file => displayed?.file === file ? displayed.bytes : snapshots.get(file) ?? file.arrayBuffer()
+      }
+    })
     // Keep the original bytes and displayed text only for changed paths. A fork inherits any
     // edits, but reverting one branch must not clear another branch's warning.
     const originals = new Map([[branch, new Map()]])
@@ -297,6 +306,7 @@ export function mount(root) {
       }
     }
     editor.oninput = () => {
+      archive?.reset()
       preview = null
       const changed = originals.get(branch)
       const reverted = editor.value === original.text
@@ -338,6 +348,7 @@ export function mount(root) {
       if (!count) list.append(empty("No matching files."))
     }
     function refresh() {
+      archive?.reset()
       branches.replaceChildren(...Array.from(copies.keys(), value => new Option(value, value)))
       branches.value = branch
       usage()
@@ -348,6 +359,7 @@ export function mount(root) {
     branches.onchange = () => { branch = branches.value; refresh() }
     bar.append(button("← Projects", () => {
       if (reading && !confirm("Close this workspace? Branches and edits in this tab will be discarded.")) return
+      archive?.reset()
       window.removeEventListener("beforeunload", warnBeforeLeaving)
       pendingFile?.abort()
       reading++
@@ -360,6 +372,7 @@ export function mount(root) {
       if (!fork.hidden) field.focus()
     }))
     pane.append(title, readStatus, retry, editor, downloadBar)
+    if (archive) bar.append(archive.bar)
     desk.append(bar, fork)
     if (!meter) {
       status.setAttribute("role", "status")

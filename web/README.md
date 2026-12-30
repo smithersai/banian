@@ -252,6 +252,28 @@ or LF for a single line with no ending. To check, fork a file containing
 `Nte\r\nKeep\r\n` (11 bytes), insert `o` after `N`, and download to a separate
 folder. Expect `Note\r\nKeep\r\n` (12 bytes) and the original 11 bytes on disk.
 
+### Keep a local branch as a project
+
+Open **Choose a folder**. On the branch you want to keep, choose **Download branch ZIP**.
+The ZIP contains every file the picker supplied for this branch, including hidden
+and ignored files, except `.git`. Check the folder for private files before sharing
+any copy. Search filters don’t limit the export. The archive keeps relative paths
+and file bytes, including binary files. It omits empty folders, permissions, Git
+history, other branches and Mac workspace state.
+
+Extract the ZIP into a new folder outside the source. Open that folder in a fresh
+browser workspace and verify the files before closing your edited tab. It starts
+as a new `main` branch. Canceling a download leaves the edits in the first tab.
+Retry there. If any file is unreadable, check that the source is still available.
+The browser builds the ZIP in memory for up to 128 MiB of file content. For larger
+projects, use **Download file** for each edit you need to keep.
+
+The loaded workspace works offline without an account or uploads. This action is
+unavailable for GitHub previews. To check it, edit `guide/README.md` and
+`api/README.md` differently on a fork, leaving `NOTICE.txt` alone. Verify all
+three paths in the extracted copy, make another change there, then verify the
+second copy and both earlier folders independently.
+
 ## Shared productivity controls
 
 Browse [Banian components](https://banian.ai/components/) without an account. See [usage, tokens and inventory](CONTROLS.md). After building the site, the same server as /app/ also serves /components/. Use the real application for workflow review. The example gallery is self-contained.

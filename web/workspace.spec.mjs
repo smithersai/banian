@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
@@ -90,6 +91,7 @@ test("keyboard focus stays in view from branch creation through download and bac
     await expect(editor).toHaveValue("seed")
 
     const controls = [page.getByRole("button", { name: "Fork branch" }),
+      page.getByRole("button", { name: "Download branch ZIP" }),
       page.getByLabel("Find a file"), page.getByRole("button", { name: "note.txt" }), editor]
     for (const control of controls) await tab(control)
     await page.keyboard.type("oak")
@@ -367,6 +369,12 @@ test("a fork keeps the open local version when the source is replaced on disk", 
   await page.getByRole("button", { name: "other.txt" }).click()
   await expect(editor).toHaveValue("control")
   await page.getByLabel("Select branch").selectOption("main")
+  await expect(editor).toHaveValue("control")
+  const pending = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download branch ZIP" }).click()
+  const zip = info.outputPath("parent.zip")
+  await (await pending).saveAs(zip)
+  await extractBranch(zip, info.outputPath("parent"), { "README.md": "seed", "other.txt": "control" })
   await page.getByRole("button", { name: "README.md" }).click()
   await expect(editor).toHaveValue("seed")
   await page.getByLabel("Select branch").selectOption("canopy")
@@ -400,6 +408,7 @@ test("forking a GitHub preview needs no new read and keeps edits isolated offlin
   await editor.fill("oak")
   await page.getByLabel("Select branch").selectOption("trunk")
   await expect(editor).toHaveValue("seed")
+  await expect(page.getByRole("button", { name: "Download branch ZIP" })).toHaveCount(0)
   expect(reads).toEqual(["readme"])
   await page.getByRole("button", { name: "other.txt" }).click()
   await expect(page.locator(".read-status")).toHaveText(/connection/)
@@ -678,6 +687,100 @@ test("GitHub import and blob failures offer scoped retries without losing edits"
   await page.getByRole("button", { name: "README.md" }).click()
   await expect(editor).toHaveValue("my local changes")
   expect(retry).toBe(4)
+})
+
+async function extractBranch(archive, folder, expected) {
+  // Inspect with a reader independent of the browser's ZIP writer.
+  const names = execFileSync("python3", ["-I", "-c",
+    "import json, sys, zipfile; print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))", archive])
+  expect(JSON.parse(names).sort()).toEqual(Object.keys(expected).sort())
+  execFileSync("python3", ["-I", "-m", "zipfile", "-e", archive, folder])
+  for (const [name, bytes] of Object.entries(expected)) {
+    expect(await readFile(join(folder, name))).toEqual(Buffer.from(bytes))
+  }
+}
+
+for (const width of [1280, 390]) {
+  test(`offline branch ZIP reopens as a separate project for a second edit at ${width}px`, async ({ browser, baseURL }, info) => {
+    const original = {
+      "guide/README.md": "\uFEFFGuide\r\nKeep\r\n", "api/README.md": "API\nKeep\n",
+      "NOTICE.txt": "Untouched\r\n", ".git/config": "local only", "api/.git/HEAD": "local only"
+    }
+    const first = { "guide/README.md": "\uFEFFGuide one\r\nKeep\r\n", "api/README.md": "API one\nKeep\n", "NOTICE.txt": original["NOTICE.txt"] }
+    const second = { ...first, "api/README.md": "API two\nKeep\n" }
+    let source
+    for (const [round, expected] of [["one", first], ["two", second]]) {
+      const page = await browser.newPage({ baseURL, viewport: { width, height: 780 }, reducedMotion: "reduce" })
+      const archive = info.outputPath(round + ".zip")
+      try {
+        await page.goto("/app/")
+        await checkWelcome(page)
+        await page.context().setOffline(true)
+        const requests = await guardLocalTraffic(page.context(), baseURL, ["README.md", "NOTICE.txt", "Untouched"])
+        if (round === "one") source = await choose(page, info, original)
+        else await openFolder(page, info.outputPath("one"))
+        await fork(page, round)
+        const editor = page.getByLabel("File content")
+        for (const [dir, label] of [["guide", "Guide"], ["api", "API"]]) {
+          await page.getByRole("button", { name: dir + "/README.md" }).click()
+          await expect(editor).toHaveValue(label + (round === "one" ? "" : " one") + "\nKeep\n")
+          if (round === "one" || dir === "api") await editor.fill(label + " " + round + "\nKeep\n")
+        }
+        await expect(page.getByRole("button", { name: "Download file" })).toBeEnabled()
+        await expect(page.locator(".branch-export")).toContainText("3 files")
+        await expect(page.locator(".branch-export")).toContainText(".git")
+        const pending = page.waitForEvent("download")
+        await page.getByRole("button", { name: "Download branch ZIP" }).press("Enter")
+        const download = await pending
+        expect(download.suggestedFilename()).toMatch(/\.zip$/)
+        await download.saveAs(archive)
+        await expect(page.locator(".branch-export")).toContainText("Check your downloads")
+        for (const id of ["#grove-space", "#workspace"]) {
+          expect(await page.locator(id).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+        }
+        expect(requests).toEqual([])
+      } finally {
+        await page.close()
+      }
+      await extractBranch(archive, info.outputPath(round), expected)
+    }
+    for (const [folder, files] of [[source, original], [info.outputPath("one"), first]]) {
+      for (const [name, text] of Object.entries(files)) expect(await readFile(join(folder, name), "utf8")).toBe(text)
+    }
+  })
+}
+
+test("a failed branch ZIP keeps edits and retries without exporting a partial tree", async ({ page }, info) => {
+  await page.goto("/app/")
+  const files = { "README.md": "seed", "asset.bin": Buffer.from([0, 255, 123]), "empty.txt": "" }
+  await choose(page, info, files)
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("seed")
+  await editor.fill("oak")
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer
+    File.prototype.arrayBuffer = function () {
+      if (this.name !== "asset.bin") return read.call(this)
+      File.prototype.arrayBuffer = read
+      return Promise.reject(new DOMException("private detail", "NotReadableError"))
+    }
+  })
+  const downloads = []
+  page.on("download", file => downloads.push(file))
+  const button = page.getByRole("button", { name: "Download branch ZIP" })
+  await button.click()
+  const status = page.locator(".branch-export [role=status]")
+  await expect(status).toContainText("try again")
+  await expect(status).not.toContainText("private detail")
+  await expect(editor).toHaveValue("oak")
+  expect(downloads).toEqual([])
+  const pending = page.waitForEvent("download")
+  await button.click()
+  const zip = info.outputPath("retry.zip")
+  await (await pending).saveAs(zip)
+  await expect(status).toContainText("Check your downloads")
+  await extractBranch(zip, info.outputPath("retry"), { ...files, "README.md": "oak" })
+  expect(downloads).toHaveLength(1)
 })
 
 test("local read recovery separates permission failures, binary data and UTF-8", async ({ page }, info) => {

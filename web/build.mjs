@@ -1,4 +1,4 @@
-import { copyFileSync, globSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, posix } from "node:path"
 import { asset, deviceHead, previewHead, fontFamilies, slugify, layers, Markdown, MarkdownParser, renderView, sheet, typography } from "./theme/shell.mjs"
 import { branchArrow } from "./controls.mjs"
@@ -162,9 +162,14 @@ ${urls.join("\n")}
   writeFileSync(join(out, "robots.txt"), `Sitemap: ${origin}/sitemap.xml\n`)
   mkdirSync(join(out, "app"), { recursive: true })
   writeFileSync(join(out, "app/index.html"), pages.get("/").replace("<head>", '<head><meta name="robots" content="noindex">'))
-  for (const asset of ["workspace.mjs", "browser.mjs", "storage.mjs", "controls.mjs", "github.mjs"]) {
+  for (const asset of ["workspace.mjs", "browser.mjs", "branch-export.mjs", "storage.mjs", "controls.mjs", "github.mjs"]) {
     copyFileSync(join(here, asset), join(out, "app", posix.basename(asset)))
   }
+  // Ship the browser module with the editor, including its license. Never fetch
+  // code from a CDN after the user has opened a local project.
+  const zip = new URL(import.meta.resolve("fflate/browser"))
+  const license = readFileSync(new URL("LICENSE", import.meta.resolve("fflate/package.json")), "utf8")
+  writeFileSync(join(out, "app/fflate.mjs"), "/* " + license + " */\n" + readFileSync(zip, "utf8"))
   // Standalone galleries and tabs opened before a deploy also need the primary face.
   const controls = read("controls.css") + "\n" + read("primary.css")
   writeFileSync(join(out, "app/workspace.css"), controls + "\n" + read("workspace.css"))
