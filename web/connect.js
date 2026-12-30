@@ -233,11 +233,11 @@
     port.value = ""
     display(message)
   }
-  function options(message = "Choose where to connect") {
+  function options(message = "Let an agent guide this tab and show captions.") {
     mode = null
     endLocal(message)
     find("#local-prompt").hidden = true
-    find("#local-copy").textContent = "Copy local instructions"
+    find("#local-copy").textContent = "Copy instructions"
   }
   function startLocal(event) {
     event.preventDefault()
@@ -297,13 +297,33 @@
     localTimer = setTimeout(() => endLocal(unavailable), 5000)
     localSocket.send("approve")
   }
+  const steps = ["Get the helper", "Ask your agent", "Enter the port"]
+  const screens = ["#local-helper", "#local-send", "#local-form"].map(find)
+  let step = 0
+  function showStep(index) {
+    step = index
+    screens.forEach((screen, i) => screen.hidden = i !== step)
+    find("#have-port").hidden = step === 2
+    find("#local-back").hidden = step === 0
+    find("#other-method").hidden = step !== 0
+    status.textContent = `Step ${step + 1} of 3 · ${steps[step]}`
+    screens[step].querySelector("a, button, input").focus()
+  }
+  find("#local-helper a").onclick = () => showStep(1)
+  find("#have-helper").onclick = () => showStep(1)
+  find("#have-port").onclick = () => showStep(2)
+  find("#local-back").onclick = () => showStep(step - 1)
   find("#local-form").onsubmit = startLocal
   find("#local-copy").onclick = async () => {
     const prompt = find("#local-prompt")
+    const current = () => mode === "local" && step === 1 && !localSocket && panel.matches(":popover-open")
     try {
       await navigator.clipboard.writeText(prompt.textContent)
-      find("#local-copy").textContent = "Copied · Paste into your agent"
+      if (!current()) return
+      showStep(2)
+      status.textContent = "Copied. Paste into your agent, then enter the port."
     } catch {
+      if (!current()) return
       prompt.hidden = false
       prompt.focus()
       getSelection().selectAllChildren(prompt)
@@ -312,7 +332,8 @@
   }
   find("[data-local]").onclick = () => {
     mode = "local"
-    display("This computer · No Banian login")
+    display("")
+    showStep(0)
   }
   find("[data-hosted]").onclick = () => {
     mode = "hosted"

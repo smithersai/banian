@@ -104,7 +104,9 @@ appear immediately. Without JavaScript, the agent guide and chapters still work.
 
 **Connect agent** shows two explicit options. Opening the picker starts neither a local connection nor a new hosted session. The public [setup guide](../docs/mcp.md) covers prerequisites, consent and recovery.
 
-### This computer
+### Agent on this computer
+
+Download the helper or use your existing copy. Paste the instructions into your agent, enter its port and compare the code before approval. If your agent already has an invitation, choose **I have a port number** to skip setup. Use **Back** to revisit instructions. A local model is needed for offline inference.
 
 [grove-local.mjs](grove-local.mjs) is a single reviewed file, served unchanged. Use Bun 1.4.1 and a client with stdio MCP support. Invoke it in a trusted directory. The helper has no imports, subprocesses or file APIs. The OS still grants the Bun process ordinary user privileges. Local pairing is a limited presentation channel, separate from a native file agent. Only the MCP client has the subprocess's stdio pipe. No private header, OAuth credential or file selection is needed.
 
@@ -223,7 +225,7 @@ For every feature, explain connectivity and data use before opt-in. Document the
 | Browser shell and component gallery | Static page and asset requests on first load. Production hosting may also collect page performance metrics. | Load /app/ first. No offline cold start is promised. Run components.spec.mjs and workspace.spec.mjs. |
 | User-selected folder, edits, forks, storage meter and individual downloads | No selected files, edits, paths or totals sent by Banian | Work in the loaded tab without login or pairing. Check folder selection, failed local reads and edits offline. Save downloads before reloading. |
 | Optional public GitHub import | Anonymous owner, repository, tree and selected blob requests directly to GitHub. No edits or Banian credential. | Network needed for new reads. Mock access denial, throttling, missing sizes and recovery in workspace.spec.mjs. |
-| This computer | After downloading the helper, the only Banian pairing traffic is between the same machine's tab and stdio helper. No model is bundled. | Requires a trusted desktop, Bun, a local MCP client and browser loopback permission. Test with local.spec.mjs. No cloud fallback. |
+| Agent on this computer | After downloading the helper, the only Banian pairing traffic is between the same machine's tab and stdio helper. No model is bundled. | Requires a trusted desktop, Bun, a local MCP client and browser loopback permission. Test with local.spec.mjs. No cloud fallback. |
 | Banian Cloud pairing | Banian handles hosted invitations, OAuth, tab state and guide actions. Repo estimate labels and sizes require separate permission. | Needs the relay and sign-in. The open workspace remains usable when disconnected. Run pairing.browser.mjs and pairing.spec.mjs with local credentials. |
 | Agent or model provider | An external provider may receive conversation and tool context under the client's settings. | Choose a fully local agent and model for offline inference. Pairing tests use a local client without a model. |
 | Remote Git, collaboration and sync | Optional network operations use the selected remote or authorized service. The browser preview has no branch publishing or team sync. | Local forks never require a remote. Verify isolation and the absence of uploads with disposable fixtures. See [Storage](../docs/storage.md) for other clients. |

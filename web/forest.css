@@ -272,14 +272,23 @@
 #connect .routes button:hover { background: #d9e9ba }
 #connect .routes small { margin-top: 4px; font-weight: 430; line-height: 1.45 }
 #connect .local-setup p { margin-block: 9px }
-#connect .local-setup a, #connect #other-method { color: #166142; text-decoration: underline; text-underline-offset: 3px }
+#connect #other-method { color: #166142; text-decoration: underline; text-underline-offset: 3px }
 #connect #other-method { display: block; font-size: 14px }
 #connect #other-method[hidden] { display: none }
 #local-form { display: grid; grid-template-columns: minmax(74px, 1fr) auto; gap: 9px; margin: 14px 0 10px }
-#local-form label { grid-column: 1 / -1 }
+#local-form label, #local-form small { grid-column: 1 / -1 }
 #local-port { min-width: 0; font: 16px var(--mono); padding: 8px; border-radius: 12px; color: inherit; background: white; border: 1px solid #67836e }
-#connect #local-copy, #connect #local-form button { padding: 8px 14px; background: #17543c; color: #fffbe7; border-radius: 16px 11px 17px 13px }
-#connect #local-copy:hover, #connect #local-form button:hover { background: #287547 }
+#connect #local-helper a, #connect #local-copy, #connect #local-form button { padding: 8px 14px; background: #17543c; color: #fffbe7; border-radius: 16px 11px 17px 13px }
+#connect #local-helper a:hover, #connect #local-copy:hover, #connect #local-form button:hover { background: #287547 }
+#connect #local-helper a, #connect #local-copy {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; margin-block: 16px 6px;
+  width: 100%; font-weight: 560; text-decoration: none
+}
+#connect .local-setup :is(#have-helper, #have-port, #local-back) {
+  display: block; font-size: 14px; color: #166142; text-decoration: underline; text-underline-offset: 3px
+}
+#connect .local-setup :is(#have-port, #local-back)[hidden],
+#connect:has(.local-setup:not([hidden])) .direct { display: none }
 #connect #grant-length { margin-top: 7px }
 #connect .choices svg { width: 17px; height: 17px }
 #connect .choices .copied svg { display: none }

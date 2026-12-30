@@ -127,7 +127,8 @@ test("OAuth discovery, grant isolation, tab approval, refresh, navigation and re
   await p.locator(".pitch [data-connect]").getByText("Enter Banian").waitFor()
   await first.call("show_chapter", { chapter: "ferns" })
   await p.waitForFunction(() => Math.abs(document.querySelector("#ferns").getBoundingClientRect().top) < 2)
-  assert.equal((await first.call()).chapter, "ferns")
+  // The scrollend report reaches the agent asynchronously after layout settles.
+  await t.waitFor(async () => (await first.call()).chapter === "ferns", { timeout: 3000 })
   const estimate = { branches: ["feat/fern", "main"], fullBytes: 10000, sharedBytes: 6000 }
   assert.equal((await call("show_repo_estimate", estimate)).code, -32602)
   for (const invalid of [{ branches: [] }, { branches: ["bad name"] }, { branches: ["a", "b", "c", "d"] },

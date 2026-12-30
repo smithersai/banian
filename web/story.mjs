@@ -138,23 +138,28 @@ export function connectPanel(h) {
       h.h2.attr("id", "connection-title").children("Connect agent"),
       h.p.class("connection-status").attr("role", "status").children("Connect to this tab"),
       h.div.class("routes choices").children(
-        button().attr("data-local", "").children(h.span.children("This computer",
-          h.small.children("Use a local helper with Bun. No Banian account or relay. Your model may need internet."))),
+        button().attr("data-local", "").children(h.span.children("Agent on this computer",
+          h.small.children("Connect locally with Bun. No sign-in."))),
         button().attr("data-hosted", "").children(h.span.children("Banian Cloud",
-          h.small.children("Sign in online. Banian relays the section, navigation and captions to an agent on any device.")))),
+          h.small.children("Sign in to guide this tab from any device.")))),
       h.div.class("local-setup").attr("hidden", "").children(
-        h.p.children("1. ", h.a.attr("download", "grove-local.mjs").attr("href", "/grove-local.mjs").children("Download the helper"),
-          " for your agent. You’ll need Bun and a desktop browser that allows loopback connections."),
-        h.p.children("2. Send your agent these instructions."),
-        button().attr("id", "local-copy").children("Copy local instructions"),
-        h.pre.attr("id", "local-prompt").attr("hidden", "").attr("tabindex", "0").children(
-          "Pair this Banian tab locally. With my approval, use the reviewed grove-local.mjs I downloaded as a session-only stdio MCP server. Run bun --no-env-file --no-install with the absolute path to that file. No project changes, installs, file scans or Banian login. Call start_local_pairing and show me the port and comparison code. Wait for me to compare and approve in Banian. Then check get_grove_state. Never approve for me or switch to a hosted connection."),
+        h.div.attr("id", "local-helper").children(
+          h.p.children("Your agent needs a small file to talk to this tab. Review it before running it with Bun."),
+          h.a.attr("download", "grove-local.mjs").attr("href", "/grove-local.mjs").children("Download the helper"),
+          button().attr("id", "have-helper").children("I already have the helper")),
+        h.div.attr("id", "local-send").attr("hidden", "").children(
+          h.p.children("Copy these instructions into your agent’s chat. It will give you a port number and a code."),
+          button().attr("id", "local-copy").children("Copy instructions"),
+          h.pre.attr("id", "local-prompt").attr("hidden", "").attr("tabindex", "0").children(
+            "Pair this Banian tab locally. With my approval, use the reviewed grove-local.mjs I downloaded as a session-only stdio MCP server. Run bun --no-env-file --no-install with the absolute path to that file. No project changes, installs, file scans or Banian login. Call start_local_pairing and show me the port and comparison code. Wait for me to compare and approve in Banian. Then check get_grove_state. Never approve for me or switch to a hosted connection.")),
         h.form.attr("id", "local-form").children(
-          h.label.attr("for", "local-port").children("3. Enter the port your agent shows you."),
+          h.label.attr("for", "local-port").children("Enter the port number from your agent."),
           h.input.attr("id", "local-port").attr("aria-label", "Local port").attr("inputmode", "numeric")
             .attr("maxlength", "5").attr("autocomplete", "off").attr("placeholder", "Port"),
-          h.button.attr("type", "submit").children("Compare code")),
-        h.small.children("Only allow loopback on a trusted device. Banian shares your current section after you approve.")),
+          h.button.attr("type", "submit").children("Compare code"),
+          h.small.children("Only allow local access on a trusted device. You’ll approve the match next.")),
+        button().attr("id", "have-port").children("I have a port number"),
+        button().attr("id", "local-back").children("← Back")),
       h.div.class("choose").attr("hidden", "").children(
         h.p.attr("id", "instruction").attr("aria-live", "polite").children("Choose your agent, then paste the prompt in your project."),
         h.div.class("choices").children(...clients.map(([id, name]) =>
