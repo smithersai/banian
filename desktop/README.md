@@ -79,3 +79,18 @@ The hidden smoke test also drives the gallery with no repository, verifies that 
 [main.zig](src/main.zig) owns the window, focus and command queue. [core.zig](src/core.zig) owns each request, its response and background dispatch through Hub’s stable C ABI. [views.zig](src/views.zig) renders with [zgpui](https://github.com/roninjin10/zgpui) using AppKit, Metal and system text services. SQLite and system Git are still required. No Rust toolchain is needed. The existing local database and workspace protocol are unchanged.
 
 Use `zig build run` for development or `zig build run -- --components` for the gallery. To test an alternate Hub build use `zig build test -Dcore=/absolute/path/to/libgrove.a`. Use matching library and CLI paths for both shell scripts. Only a capture build includes test input, screenshot and hidden-window options.
+
+### Building for an earlier macOS version
+
+A native build can inherit the build Mac’s OS version. When sharing with another Apple silicon Mac, target the older OS for **both** executables and the library. For example, to target macOS 26 from a newer Mac, run these commands in `desktop` after `./prepare-core.sh` has fetched the pinned checkout.
+
+```sh
+sdk="$(xcrun --sdk macosx --show-sdk-path)"
+dest="$PWD/target/macos26"
+args=(--sysroot "$sdk" --search-prefix /usr -Dtarget=aarch64-macos.26.0 -Doptimize=ReleaseSafe)
+(cd target/hub && zig build grove "${args[@]}" --prefix "$dest/core")
+zig build "${args[@]}" -Dcore="$dest/core/lib/libgrove.a" --prefix "$dest/ui"
+GROVE_CLI="$dest/core/bin/grove" ./bundle.sh "$dest/ui/bin/Banian"
+```
+
+Check the `minos` entry with `otool -l` for both `target/Banian.app/Contents/MacOS/Banian` and `target/Banian.app/Contents/Helpers/grove`. The bundle is signed locally for testing.

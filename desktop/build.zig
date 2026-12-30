@@ -17,6 +17,11 @@ pub fn build(b: *std.Build) void {
     m.addOptions("options", opts);
     m.addObjectFile(.{ .cwd_relative = lib });
     m.linkSystemLibrary("sqlite3", .{});
+    // Explicit deployment targets bypass Zig's native SDK discovery.
+    // Resolve this path relative to --sysroot, as with --search-prefix /usr.
+    if (target.query.os_tag == .macos) {
+        m.addSystemFrameworkPath(.{ .cwd_relative = "/System/Library/Frameworks" });
+    }
     for ([_][]const u8{ "art/forest.webp", "tree.svg" }) |p| m.addAnonymousImport(p, .{ .root_source_file = b.path(b.pathJoin(&.{ "../web", p })) });
     for ([_][]const u8{ "newsreader-italic.ttf", "newsreader-normal.ttf" }) |p| m.addAnonymousImport(p, .{ .root_source_file = b.path(b.pathJoin(&.{ "assets", p })) });
     const exe = b.addExecutable(.{ .name = "Banian", .root_module = m });
