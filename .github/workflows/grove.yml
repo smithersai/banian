@@ -31,6 +31,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
+      - name: Record the tested workspace digest
+        shell: bash
+        run: node checks/release.mjs --digest | tee -a "$GITHUB_STEP_SUMMARY"
 
   mac:
     name: Banian with zgpui and the pinned Hub core

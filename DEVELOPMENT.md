@@ -71,4 +71,20 @@ For a core change, test the native UI against the candidate Hub library and CLI,
 
 ## Deployment
 
+### Verify the candidate and public files
+
+Keep the full candidate commit and **Workspace SHA-256** from its successful GitHub Actions summary with the release record. Keep the same evidence for the rollback target. Build the exact revision with the locked dependencies. From the repository root, compare `node checks/release.mjs --digest` with the recorded value before switching traffic.
+
+After an approved deployment or rollback, use the corresponding tested build and paste the 64-character digest from CI in place of `DIGEST`.
+
+```sh
+npm run verify:release -- DIGEST && npm run test:live
+```
+
+The first command checks the local digest before making any requests. It then compares the homepage, workspace entry page, workspace modules and CSS, and downloadable helper on all five production domains. It sends only public GET requests, follows no redirects and runs no downloaded code. Hold on a mismatch or a failed request. Check the reported URL against the release record. Keep tabs open and preserve unsaved edits.
+
+The digest covers these static files. Check the Worker version and traffic assignment separately. The live browser suite uses disposable inputs and starts its local helper from the checkout.
+
+### Publish with Alchemy
+
 The public site is generated in `web/dist` and the Worker configuration lives in [web/alchemy.run.ts](web/alchemy.run.ts). Production deployments require the existing authorized Alchemy profile, deployment state and Cloudflare access. Build and run the full suite first. From `web`, use the existing stack and stage with `TREES_SITE_DOMAIN=banian.ai ../node_modules/.bin/alchemy deploy --stage prod --profile ci-site`. Review the plan and stop on unexpected resource changes. Do not initialize a replacement stack. Verify the canonical, www and legacy domains, and run the public smoke tests from the repository root. A checkout or test never deploys.
