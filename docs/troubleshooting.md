@@ -18,7 +18,7 @@ If you already closed the tab, find the last completed download. Copy it into a 
 
 ### Unrelated lines appear changed
 
-Check line endings and the UTF-8 byte order mark in your editor. A download can turn Windows line endings (CRLF) into LF or drop the byte order mark. If you see unexpected changes, keep the original intact. Make a separate copy of the original, apply only your intended edit in a local editor that preserves those settings and compare again.
+Check line endings and the UTF-8 byte order mark in your editor. Older browser builds can turn Windows line endings (CRLF) into LF or drop the byte order mark, even on an untouched download. Check the copy before replacing any file. If you see unexpected changes, keep the original intact. Make a separate copy of the original, apply only your intended edit in a local editor that preserves those settings and compare again.
 
 ## SFS on macOS
 

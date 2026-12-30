@@ -1,0 +1,35 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { textVersion } from "./browser.mjs"
+
+async function checkBytes(blob, expected) {
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), Buffer.from(expected))
+}
+
+test("a one-letter edit preserves each UTF-8 format and undo restores the input", async () => {
+  for (const bom of ["", "\uFEFF"]) {
+    for (const ending of ["\n", "\r\n", "\r"]) {
+      const input = bom + "Nte" + ending + "e\u0301🌱" + ending
+      const file = textVersion(Buffer.from(input))
+      assert.equal(file.text, "Nte\ne\u0301🌱\n")
+      await checkBytes(file.edit("Note\ne\u0301🌱\n"), input.replace("Nte", "Note"))
+      await checkBytes(file.edit(file.text), input)
+      await checkBytes(file.edit("new\nline"), bom + "new" + ending + "line")
+    }
+  }
+})
+
+test("new lines inherit the first separator while unchanged mixed lines keep theirs", async () => {
+  const input = "one\r\ntwo\nthree\rfour"
+  const file = textVersion(Buffer.from(input))
+  await checkBytes(file.edit("one\ntwo!\nnew\nthree\nfour"), "one\r\ntwo!\r\nnew\nthree\rfour")
+  await checkBytes(file.edit("one\ntwo!\nthree\nfour"), "one\r\ntwo!\nthree\rfour")
+  await checkBytes(file.edit("one\ntwo!three\nfour"), "one\r\ntwo!three\rfour")
+  await checkBytes(file.edit(file.text), input)
+})
+
+test("deleting the text between a CR and an LF leaves two line breaks", async () => {
+  const file = textVersion(Buffer.from("a\rb\nc"))
+  const edited = file.edit("a\n\nc")
+  assert.equal(textVersion(await edited.arrayBuffer()).text, "a\n\nc")
+})

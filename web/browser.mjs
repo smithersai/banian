@@ -2,6 +2,57 @@ import { github, WorkspaceError } from "./github.mjs"
 import { Storage } from "./storage.mjs"
 import { button, disclosure, el, empty, fileRow, input, selector, storageMeter, validation } from "./controls.mjs"
 
+// A textarea exposes LF even when the file uses CRLF or CR. Keep the original
+// separators outside the editor so editing a word doesn't rewrite other lines.
+export function textVersion(bytes) {
+  const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
+  const bom = decoded.startsWith("\uFEFF") ? "\uFEFF" : ""
+  const text = decoded.slice(bom.length)
+  const first = text.match(/\r\n?|\n/)?.[0] ?? "\n"
+  const displayed = text.replace(/\r\n?/g, "\n")
+  // Only mixed files need a separator per line. Retain the original convention
+  // even when the user clears all text and starts typing again.
+  const mixed = text.includes("\r") && /[\r\n]/.test(text.replaceAll(first, ""))
+  let previous = displayed
+  let endings = mixed ? text.match(/\r\n?|\n/g) : null
+  return {
+    text: displayed,
+    edit(value) {
+      let raw = value
+      if (endings && value === displayed) {
+        // Undo can restore a removed line with a non-default separator.
+        endings = text.match(/\r\n?|\n/g)
+        previous = displayed
+        raw = text
+      } else if (endings) {
+        // Preserve separators before and after the changed range. Reuse any
+        // replaced separators in order, using the first style for new lines.
+        const delta = (value.match(/\n/g)?.length ?? 0) - endings.length
+        if (delta) {
+          // Anchor the unchanged suffix first. Inserting and then removing
+          // a whole line must leave the following separator intact.
+          let line = endings.length
+          for (let i = previous.length - 1, j = value.length - 1; i >= 0 && previous[i] === value[j]; i--, j--) {
+            if (previous[i] === "\n") line--
+          }
+          if (delta < 0) endings.splice(line + delta, -delta)
+          else endings = endings.slice(0, line).concat(Array(delta).fill(first), endings.slice(line))
+        }
+        let index = 0
+        raw = value.replace(/\n/g, (_, offset) => {
+          const ending = endings[index++]
+          // Adjacent CR and LF would otherwise reopen as a single line break.
+          return ending === "\n" && value[offset - 1] === "\n" && endings[index - 2] === "\r" ? "\r\n" : ending
+        })
+        previous = value
+      } else if (first !== "\n") {
+        raw = value.replaceAll("\n", first)
+      }
+      return new Blob([bom, raw], { type: "text/plain" })
+    }
+  }
+}
+
 // A local browser workspace. File handles, edits and branches live only in this tab.
 // WorkOS identity is never sent to GitHub or exchanged for a Cloud permission.
 export function mount(root) {
@@ -127,11 +178,11 @@ export function mount(root) {
     // Pin only the source being previewed at fork time. Other files stay lazy
     // and all branches sharing this version reuse the same bytes.
     const snapshots = new WeakMap()
-    let preview, current, pendingFile, reading = 0
-    // Keep the starting text only for changed paths. A fork inherits any
+    let preview, version, current, pendingFile, reading = 0
+    // Keep the original bytes and displayed text only for changed paths. A fork inherits any
     // edits, but reverting one branch must not clear another branch's warning.
     const originals = new Map([[branch, new Map()]])
-    let originalText
+    let original
     const saveStatus = el("span", "", "save-status")
     saveStatus.setAttribute("role", "status")
     const saveHint = "Edits stay in this tab. Download this file to keep a copy."
@@ -180,7 +231,8 @@ export function mount(root) {
     }
     const download = button("Download file", () => {
       const link = el("a")
-      link.href = URL.createObjectURL(new Blob([editor.value], { type: "text/plain" }))
+      const file = preview ? new Blob([preview.bytes], { type: "text/plain" }) : copies.get(branch).get(current)
+      link.href = URL.createObjectURL(file)
       link.download = current.split("/").pop()
       link.click()
       // The browser doesn't tell us whether the user kept the download.
@@ -192,7 +244,7 @@ export function mount(root) {
     downloadBar.append(saveStatus, download)
     async function readFile(path) {
       pendingFile?.abort()
-      preview = null
+      preview = version = null
       const request = pendingFile = new AbortController()
       const index = ++reading
       retry.hidden = true
@@ -230,13 +282,14 @@ export function mount(root) {
       if (bytes.byteLength > limit) return issue(large)
       if (!git) void identify(file, bytes)
       try {
-        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+        version = textVersion(bytes)
+        const text = version.text
         if (text.includes("\x00")) return issue("This file contains binary data. Select a UTF-8 text file.")
         readStatus.textContent = ""
         editor.value = text
         if (!edits.has(file)) preview = { file, bytes }
         const changed = originals.get(branch)
-        originalText = changed.get(path) ?? editor.value
+        original = changed.get(path) ?? { text, bytes }
         if (changed.has(path)) saveStatus.textContent = saveHint
         editor.disabled = download.disabled = false
       } catch {
@@ -246,21 +299,23 @@ export function mount(root) {
     editor.oninput = () => {
       preview = null
       const changed = originals.get(branch)
-      const reverted = editor.value === originalText
+      const reverted = editor.value === original.text
       if (reverted) {
+        // A branch switch may have reopened an edit with fewer separators.
+        if (version.text !== original.text) version = textVersion(original.bytes)
         saveStatus.textContent = ""
         if (changed.delete(current) && ![...originals.values()].some(paths => paths.size)) {
           window.removeEventListener("beforeunload", warnBeforeLeaving)
         }
       } else {
         if (!changed.has(current)) {
-          changed.set(current, originalText)
+          changed.set(current, original)
           window.addEventListener("beforeunload", warnBeforeLeaving)
         }
         if (saveStatus.textContent !== saveHint) saveStatus.textContent = saveHint
       }
       const files = copies.get(branch)
-      const next = new Blob([editor.value])
+      const next = version.edit(editor.value)
       edits.add(next)
       storage.replace(branch, files.get(current), next)
       files.set(current, next)

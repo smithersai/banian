@@ -245,6 +245,13 @@ edit is intact. The warning applies across branches until you revert every edit 
 confirm discarding the workspace in **Projects**. Some browsers can close a tab
 without warning. Banian keeps no recovery copy after the tab closes.
 
+**Download file** exports the selected version. An unedited download keeps the
+original bytes. UTF-8 edits keep the byte order mark, if present, and the line
+endings on unchanged lines. Extra lines use the first line ending in the file,
+or LF for a single line with no ending. To check, fork a file containing
+`Nte\r\nKeep\r\n` (11 bytes), insert `o` after `N`, and download to a separate
+folder. Expect `Note\r\nKeep\r\n` (12 bytes) and the original 11 bytes on disk.
+
 ## Shared productivity controls
 
 Browse [Banian components](https://banian.ai/components/) without an account. See [usage, tokens and inventory](CONTROLS.md). After building the site, the same server as /app/ also serves /components/. Use the real application for workflow review. The example gallery is self-contained.
