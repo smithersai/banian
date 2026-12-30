@@ -43,13 +43,37 @@ pub fn chat(u: UI) !Div {
     for (u.m.state.chat) |item| body = body.child(try message(u, item));
     return body.child(try compose(u, "Send"));
 }
+
+const runScope = "Private edits excluded";
+
+fn commitLabel(a: std.mem.Allocator, run: core.Run) !core.Str {
+    const id = run.commit() orelse return "Commit unavailable";
+    return std.fmt.allocPrint(a, "Commit {s}", .{id});
+}
+
+test "run labels show the complete recorded commit or state the evidence is missing" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const id = "1234567890abcdef1234567890abcdef12345678";
+    const run = core.Run{ .branch = "main", .status = "passed", .head = id };
+    try std.testing.expectEqualStrings("Commit " ++ id, try commitLabel(arena.allocator(), run));
+    try std.testing.expectEqualStrings("Commit unavailable", try commitLabel(arena.allocator(), .{ .branch = "main", .status = "passed" }));
+}
+
 pub fn runs(u: UI) !Div {
     var body = (try u.col()).gap3().child(try u.heading("Runs"));
     if (u.m.state.runs.len == 0) return body.child((try u.panel()).p5().child(try u.strong("No runs yet")).child(try u.note("Jobs started from the CLI or API will appear here.")));
     for (u.m.state.runs, 0..) |run, i| {
-        body = body.child((try u.control(run.command, .{ .verb = .run, .index = i })).wFull().p4().bg(gp.rgb(v.panel_color))
-            .hover(gp.styled(gp.StyleRefinement{}).bg(gp.rgb(v.hover)).finish()).child((try u.strong(run.command)).flex1().fontFamily("Menlo"))
-            .child(try u.note(run.branch)).child(try u.note(try repo.age(u, run.created))).child(try u.text(run.status, 13, v.gold)));
+        const commit = try commitLabel(u.tmp, run);
+        const name = try u.fmt("{s}, {s}, {s}, {s}. " ++ runScope, .{ run.command, run.status, run.branch, commit });
+        const summary = (try u.row()).child((try u.strong(run.command)).flex1().fontFamily("Menlo"))
+            .child((try u.note(run.branch)).maxW(px(180)).truncate()).child(try u.note(try repo.age(u, run.created)))
+            .child(try u.text(run.status, 13, v.gold));
+        const source = (try u.row()).child((try u.text(commit, 12, v.muted)).fontFamily("Menlo"))
+            .child(try u.space()).child(try u.note(runScope));
+        body = body.child((try u.control(name, .{ .verb = .run, .index = i })).wFull().p4().bg(gp.rgb(v.panel_color))
+            .hover(gp.styled(gp.StyleRefinement{}).bg(gp.rgb(v.hover)).finish())
+            .child((try u.col()).flex1().gap2().child(summary).child(source)));
     }
     return body;
 }
@@ -57,7 +81,10 @@ pub fn runDetails(u: UI) !Div {
     const id = std.fmt.parseInt(i64, u.m.state.dialog[4..], 10) catch return u.note("Run unavailable.");
     for (u.m.state.runs, 0..) |r, i| if (r.id == id) {
         var body = (try u.col()).gap3().child(try u.strong(r.command))
-            .child(try u.note(try u.fmt("{s}  ·  {s}  ·  {s}", .{ r.status, r.location, r.branch })));
+            .child((try u.note(try u.fmt("{s}  ·  {s}  ·  {s}", .{ r.status, r.location, r.branch }))).truncate())
+            .child((try u.note(try commitLabel(u.tmp, r))).fontFamily("Menlo"))
+            .child(try u.note(runScope));
+        if (r.commit() != null) body = body.child((try u.row()).child(try u.button("Copy commit ID", .{ .verb = .copy_run_commit, .index = i }, false)));
         if (r.exit_code) |code| body = body.child(try u.note(try u.fmt("Exit code {d}", .{code})));
         if (r.has_changes) body = body.child(try u.note("This run has workspace changes. Use the CLI to export them."));
         return body.child((try u.text(if (r.log.len > 0) r.log else "No output yet.", 13, v.cream)).fontFamily("Menlo").p3().bg(gp.rgb(v.ink)))

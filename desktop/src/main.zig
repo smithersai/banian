@@ -48,6 +48,7 @@ pub const Verb = enum {
     copy_invite,
     copy_source,
     copy_readme,
+    copy_run_commit,
     copy_log,
     page,
     demo,
@@ -437,12 +438,13 @@ pub const Model = struct {
                 cx.notify();
                 return;
             },
-            .copy_source, .copy_readme, .copy_log, .copy_invite => {
+            .copy_source, .copy_readme, .copy_run_commit, .copy_log, .copy_invite => {
                 var arena = std.heap.ArenaAllocator.init(a);
                 defer arena.deinit();
                 const value = switch (op) {
                     .copy_source => s.content orelse return,
                     .copy_readme => s.readme orelse return,
+                    .copy_run_commit => s.runs[i].commit() orelse return,
                     .copy_log => s.runs[i].log,
                     else => try self.command(arena.allocator()),
                 };

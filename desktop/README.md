@@ -65,7 +65,15 @@ If you supplied a Hub checkout to `./prepare-core.sh`, replace `target/hub` with
 
 Use ⌘O for another repository, ⌘F to filter a directory, ⌘R to refresh Git, Tab and Shift-Tab for focus, Escape to close a dialog and ⌘Return to submit a discussion. The README preview renders a subset of Markdown for up to 125 lines. Open the file for its source. Source and diff rows are virtualized. Large or binary files may have no text preview.
 
-**Connect agent** opens a local, code-matched invitation. Give the generated command only to the intended agent. Verify its name and matching code before approval. The workspace shares navigation, drafts, private edits, discussions and runs with authorized clients. The Mac folder picker, clipboard and approval decisions stay with the human. **Disconnect** revokes the agent. The GUI reads run results and logs. Jobs are started with the CLI or API.
+**Connect agent** opens a local, code-matched invitation. Give the generated command only to the intended agent. Verify its name and matching code before approval. The workspace shares navigation, drafts, private edits, discussions and runs with authorized clients. The Mac folder picker, clipboard and approval decisions stay with the human. **Disconnect** revokes the agent.
+
+### What a run checked
+
+**Runs** shows jobs started from the CLI or API. Each job uses an archive of the recorded Git commit. A pass excludes private edits, staged changes and other uncommitted files. The branch can advance while an older result still refers to its original commit.
+
+Open a row and use **Copy commit ID** to compare that exact revision with your work. If the record lacks a valid full ID, both views show **Commit unavailable**. Viewing saved results works offline. Copying writes only to the local clipboard. Neither action starts a job or publishes changes.
+
+### Updating the app
 
 To update this development build, quit Banian and replace the app bundle with a build from the same revision as its core. Keep your Banian home when replacing or removing the app. Saved private edits and discussions live there. There is no automated migration or recovery from a deleted data folder.
 

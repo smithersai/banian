@@ -339,4 +339,5 @@ pub fn layer(u: UI, title: Str, width: f32, content: Div) !Div {
 test {
     _ = storage;
     _ = repo;
+    _ = discussions;
 }

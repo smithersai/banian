@@ -56,10 +56,20 @@ pub const Run = struct {
     status: Str = "",
     location: Str = "",
     branch: Str = "",
+    head: ?Str = null,
     log: Str = "",
     exit_code: ?i64 = null,
     created: i64 = 0,
     has_changes: bool = false,
+
+    // Only the run's own full object ID identifies its input. A branch can move.
+    pub fn commit(self: Run) ?Str {
+        const id = self.head orelse return null;
+        if (id.len != 40 and id.len != 64) return null;
+        for (id) |ch| if (!std.ascii.isHex(ch)) return null;
+        if (std.mem.allEqual(u8, id, '0')) return null;
+        return id;
+    }
 };
 
 pub const Storage = struct {
@@ -274,6 +284,27 @@ pub fn shellArg(a: std.mem.Allocator, str: Str) !Str {
     return std.fmt.allocPrint(a, "'{s}'", .{escaped});
 }
 
+test "run inputs stay pinned after the same branch advances" {
+    const result = try std.json.parseFromSlice(Envelope, std.testing.allocator,
+        \\{"ok":true,"data":{"branch":"main","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","runs":[
+        \\  {"id":2,"branch":"main","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        \\  {"id":1,"branch":"main","head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"passed"},
+        \\  {"id":0,"branch":"main"}
+        \\]}}
+    , .{ .ignore_unknown_fields = true });
+    defer result.deinit();
+    const workspace = result.value.data.?;
+    try std.testing.expectEqualStrings(workspace.head, workspace.runs[0].commit().?);
+    try std.testing.expectEqualStrings("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", workspace.runs[1].commit().?);
+    try std.testing.expect(workspace.runs[2].commit() == null);
+}
+test "run commit accepts full Git IDs and rejects missing or invalid evidence" {
+    const sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    try std.testing.expectEqualStrings(sha256, (Run{ .head = sha256 }).commit().?);
+    for ([_]?Str{ null, "", "abcdef1", "0000000000000000000000000000000000000000", sha256[0..39] ++ "z", sha256[0..41] }) |head| {
+        try std.testing.expect((Run{ .head = head }).commit() == null);
+    }
+}
 test "request payload keeps absent keys out, escapes paths and preserves empty dialog" {
     const j = try Job.create(.{ .action = .dialog, .repo = "/a b/雪", .dialog = "", .expected_version = 17 }, 0);
     defer j.release();
