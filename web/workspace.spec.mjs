@@ -107,6 +107,27 @@ test("keyboard focus stays in view from branch creation through download and bac
   }
 })
 
+test("forced colors clear the artwork behind controls and keep file icons legible", async ({ page }, info) => {
+  await page.emulateMedia({ forcedColors: "active" })
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 780 })
+    await page.goto("/components/")
+    await expect(page.locator(".canopy")).toHaveCSS("background-image", "none")
+    await page.goto("/app/")
+    const workspace = page.locator("#workspace")
+    await checkWelcome(page)
+    await expect(workspace).toHaveCSS("background-image", "none")
+    await choose(page, info, { "note.txt": "seed" })
+    const row = page.getByRole("button", { name: "note.txt" })
+    await page.getByLabel("Find a file").press("Tab")
+    await expect(row).toBeFocused()
+    await expect(workspace).toHaveCSS("background-image", "none")
+    await expect(row.locator("svg")).toHaveCSS("color", await row.evaluate(el => getComputedStyle(el).color))
+  }
+  await page.emulateMedia({ forcedColors: "none" })
+  await expect(page.locator("#workspace")).toHaveCSS("background-image", /ferns\.webp/)
+})
+
 async function guardLocalTraffic(context, baseURL, markers) {
   const requests = []
   // Playwright routes only the first request in a redirect chain.

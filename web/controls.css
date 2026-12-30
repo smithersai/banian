@@ -103,5 +103,6 @@ textarea.g-input { line-height: 1.55; padding: 17px; border-radius: var(--grove-
 }
 @media (forced-colors: active) {
   .g-button, .g-choice [role=switch] { border: 1px solid ButtonText }
+  .g-file .g-icon { color: ButtonText }
   .g-choice [role=switch]::after, .g-status::before { background: ButtonText }
 }

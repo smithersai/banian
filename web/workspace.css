@@ -47,3 +47,7 @@
 #workspace .source-pane:has(.read-status:not(:empty)) textarea { display: none }
 #workspace .source-pane { overflow: auto }
 #workspace .source-pane :is(.g-input, .g-button):focus-visible { outline-offset: var(--grove-focus-inset) }
+@media (forced-colors: active) {
+  /* Browsers can keep URL images behind system-colored borders and focus rings. */
+  #workspace, #workspace:has(.worktree-desk) { background: Canvas }
+}

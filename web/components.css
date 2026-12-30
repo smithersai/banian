@@ -67,3 +67,6 @@ legend { font-size: 14px; color: var(--grove-sage) }
   .g-panel { border-radius: 28px 16px 32px 18px }
   .g-table { font-size: 14px }
 }
+@media (forced-colors: active) {
+  .canopy { background: Canvas }
+}

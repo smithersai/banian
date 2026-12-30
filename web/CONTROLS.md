@@ -23,6 +23,8 @@ Opening a project or creating a branch moves focus to **Select branch** so the c
 
 To check offline, load `/app/` and disconnect. Choose a disposable folder with one text file and fork a branch. Tab to the editor, then **Download file**. Shift+Tab back to the branch selector. Check that each focused control stays visible below the meter, including when the meter wraps. This requires no login and sends no file data.
 
+Repeat with forced colors enabled. The workspace and gallery introduction use the system canvas in place of artwork. File icons use the system button text color. Turn forced colors off to restore the artwork.
+
 ## Usage
 
 ```js
