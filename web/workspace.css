@@ -27,6 +27,10 @@
 .source-pane strong { overflow-wrap: anywhere; font: 520 14px/1.5 var(--mono) }
 #workspace .source-pane textarea { resize: none; flex: 1; min-height: 0; font: 13px/1.6 var(--mono); tab-size: 2 }
 .source-pane button { align-self: flex-end }
+.download-bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap }
+.download-bar button { flex: none; margin-left: auto }
+.save-status { flex: 1 1 190px; font-size: 14px; line-height: 1.4; color: var(--grove-sage); text-wrap: pretty }
+.save-status:empty { display: none }
 @media (max-width: 680px) {
   #workspace {
     grid-template-columns: minmax(0,1fr); padding-block: 22px 32px; min-height: calc(100svh - 105px);

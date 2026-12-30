@@ -209,6 +209,19 @@ single object in the active branch and can be downloaded. Closing or refreshing
 the tab discards the workspace. **Choose a folder** opens the local picker immediately.
 **Advanced** reveals the optional public GitHub import. Cloud access remains separate from this preview.
 
+### Keep a browser edit
+
+For each version you want to keep, select its branch and file. Choose **Download file**,
+save it outside the original folder and open the copy to verify it. If you cancel or
+the file is missing, leave the tab open and try again. The browser doesn’t tell
+Banian whether a download finished.
+
+Try this offline after loading the workspace. Edit a file on a fork, start a download,
+then try reloading. In browsers that show a warning, choose to stay and check the
+edit is intact. The warning applies across branches until you revert every edit or
+confirm discarding the workspace in **Projects**. Some browsers can close a tab
+without warning. Banian keeps no recovery copy after the tab closes.
+
 ## Shared productivity controls
 
 Browse [Banian components](https://banian.ai/components/) without an account. See [usage, tokens and inventory](CONTROLS.md). After building the site, the same server as /app/ also serves /components/. Use the real application for workflow review. The example gallery is self-contained.

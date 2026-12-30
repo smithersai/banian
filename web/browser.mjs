@@ -127,6 +127,17 @@ export function mount(root) {
     // and all branches sharing this version reuse the same bytes.
     const snapshots = new WeakMap()
     let preview, current, pendingFile, reading = 0
+    // Keep the starting text only for changed paths. A fork inherits any
+    // edits, but reverting one branch must not clear another branch's warning.
+    const originals = new Map([[branch, new Map()]])
+    let originalText
+    const saveStatus = el("span", "", "save-status")
+    saveStatus.setAttribute("role", "status")
+    const saveHint = "Edits stay in this tab. Download this file to keep a copy."
+    function warnBeforeLeaving(event) {
+      event.preventDefault()
+      event.returnValue = true
+    }
     const readStatus = el("p", "", "read-status")
     readStatus.setAttribute("role", "status")
     const retry = button("Try again", () => readFile(current), "", { mark: "retry" })
@@ -147,6 +158,7 @@ export function mount(root) {
       }
       if (preview) snapshots.set(preview.file, preview.bytes)
       copies.set(newName, new Map(copies.get(branch)))
+      originals.set(newName, new Map(originals.get(branch)))
       storage.add(newName, copies.get(newName))
       branch = newName
       field.value = ""
@@ -169,15 +181,20 @@ export function mount(root) {
       link.href = URL.createObjectURL(new Blob([editor.value], { type: "text/plain" }))
       link.download = current.split("/").pop()
       link.click()
+      // The browser doesn't tell us whether the user kept the download.
+      saveStatus.textContent = "Check your downloads. If the file is missing, try again."
       setTimeout(() => URL.revokeObjectURL(link.href), 3000)
     })
     download.disabled = true
+    const downloadBar = el("div", "", "download-bar")
+    downloadBar.append(saveStatus, download)
     async function readFile(path) {
       pendingFile?.abort()
       preview = null
       const request = pendingFile = new AbortController()
       const index = ++reading
       retry.hidden = true
+      saveStatus.textContent = ""
       readStatus.textContent = ""
       current = path
       for (const row of list.querySelectorAll("button")) {
@@ -216,6 +233,9 @@ export function mount(root) {
         readStatus.textContent = ""
         editor.value = text
         if (!edits.has(file)) preview = { file, bytes }
+        const changed = originals.get(branch)
+        originalText = changed.get(path) ?? editor.value
+        if (changed.has(path)) saveStatus.textContent = saveHint
         editor.disabled = download.disabled = false
       } catch {
         issue("This file isn’t valid UTF-8. Select a UTF-8 text file.")
@@ -223,6 +243,20 @@ export function mount(root) {
     }
     editor.oninput = () => {
       preview = null
+      const changed = originals.get(branch)
+      const reverted = editor.value === originalText
+      if (reverted) {
+        saveStatus.textContent = ""
+        if (changed.delete(current) && ![...originals.values()].some(paths => paths.size)) {
+          window.removeEventListener("beforeunload", warnBeforeLeaving)
+        }
+      } else {
+        if (!changed.has(current)) {
+          changed.set(current, originalText)
+          window.addEventListener("beforeunload", warnBeforeLeaving)
+        }
+        if (saveStatus.textContent !== saveHint) saveStatus.textContent = saveHint
+      }
       const files = copies.get(branch)
       const next = new Blob([editor.value])
       edits.add(next)
@@ -257,6 +291,7 @@ export function mount(root) {
     branches.onchange = () => { branch = branches.value; refresh() }
     bar.append(button("← Projects", () => {
       if (reading && !confirm("Close this workspace? Branches and edits in this tab will be discarded.")) return
+      window.removeEventListener("beforeunload", warnBeforeLeaving)
       pendingFile?.abort()
       reading++
       showStorage(0, null)
@@ -266,7 +301,7 @@ export function mount(root) {
       fork.hidden = !fork.hidden
       if (!fork.hidden) field.focus()
     }))
-    pane.append(title, readStatus, retry, editor, download)
+    pane.append(title, readStatus, retry, editor, downloadBar)
     desk.append(bar, fork)
     if (!meter) {
       status.setAttribute("role", "status")
