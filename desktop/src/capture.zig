@@ -91,6 +91,58 @@ const Screen = struct {
         m.poll_at = 0;
         try m.step(cx);
     }
+    fn flushDraft(m: *Model, cx: *main.Cx) !void {
+        try m.observe(cx);
+        m.edit_at = 0;
+        try m.step(cx);
+    }
+    fn expectDecision(s: Screen, kind: main.Draft, target: ?main.Verb) !void {
+        try s.settle();
+        const d = s.model().leaving orelse return error.MissingDraftGuard;
+        if (d.kind != kind or !s.w.isFocused(s.model().keep_focus.id)) return error.WrongDraftGuard;
+        if (d.target) |t| {
+            if (t.verb != target) return error.WrongDestination;
+        } else if (target != null) return error.WrongDestination;
+    }
+    fn confirm(s: Screen) !void {
+        try s.key("shift-tab");
+        try s.draw();
+        if (s.w.isFocused(s.model().keep_focus.id)) return error.MissingDestructiveChoice;
+        try s.key("enter");
+        try s.settle();
+        if (s.model().leaving != null) return error.ConfirmationStuck;
+    }
+    fn protectFile(s: Screen) !void {
+        try s.action(.edit, 0);
+        try s.key("escape");
+        try s.settle();
+        if (s.model().state.dialog.len != 0 or s.model().leaving != null) return error.CleanEditorBlocked;
+        try s.action(.edit, 0);
+        try s.typeText("unsaved 🌿");
+        try s.key("escape");
+        try s.expectDecision(.file, .close);
+        try s.key("cmd-s");
+        try s.key("cmd-r");
+        try s.expectDecision(.file, .close);
+        try s.key("enter");
+        try s.settle();
+        if (s.model().leaving != null or s.model().state.edited or !std.mem.startsWith(u8, s.model().text(s.w.app, 2), "unsaved 🌿")) return error.KeepFailed;
+        try s.typeText(" continued");
+        try s.root.update(s.w.app, flushDraft);
+        try s.settle();
+        if (!std.mem.startsWith(u8, s.model().state.body, "unsaved 🌿 continued")) return error.MissingDraft;
+        for ([_]Str{ "cmd-w", "cmd-q" }) |key_name| {
+            try s.key(key_name);
+            try s.expectDecision(.file, null);
+            try s.key("escape");
+            try s.settle();
+            if (!s.w.isFocused(s.model().fields[2].read(s.w.app).focus_handle.id)) return error.NoEditorFocus;
+        }
+        try s.dispatch(.close, 0);
+        try s.expectDecision(.file, .close);
+        try s.confirm();
+        if (s.model().state.dialog.len != 0 or s.model().state.edited or s.model().text(s.w.app, 2).len != 0) return error.DraftNotCleared;
+    }
     fn brokenRead(m: *Model, _: *main.Cx) !void {
         std.debug.assert(m.active == null);
         const a = std.heap.c_allocator;
@@ -129,9 +181,7 @@ const Screen = struct {
         try s.action(.branches, 0);
         try s.action(.close, 0);
     }
-    fn stale(s: Screen) !void {
-        try s.action(.edit, 0);
-        try s.typeText("unsaved");
+    fn competingDraft(s: Screen) !void {
         const other = try core.Job.start(.{ .repo = s.model().repo, .action = .draft, .title = "", .body = "external draft" }, 0);
         defer other.release();
         for (0..2000) |_| {
@@ -139,13 +189,40 @@ const Screen = struct {
             try std.Io.sleep(s.w.app.io, .fromMilliseconds(10), .awake);
         } else return error.ProbeTimeout;
         if (other.failure != null) return error.ExternalDraftFailed;
-        try s.key("cmd-s");
+    }
+    const Conflict = enum { save, poll, discard };
+    fn stale(s: Screen, conflict: Conflict) !void {
+        try s.action(.edit, 0);
+        try s.typeText("unsaved");
+        if (conflict == .poll) {
+            try s.root.update(s.w.app, flushDraft);
+            try s.settle();
+            if (s.model().dirty_body or !std.mem.startsWith(u8, s.model().state.body, "unsaved")) return error.DraftNotAcknowledged;
+        }
+        if (conflict == .discard) {
+            try s.dispatch(.close, 0);
+            try s.expectDecision(.file, .close);
+        }
+        try s.competingDraft();
+        switch (conflict) {
+            .save => try s.key("cmd-s"),
+            .poll => try s.root.update(s.w.app, pollNow),
+            .discard => try s.confirm(),
+        }
         try s.settle();
         if (!s.model().rejected or !std.mem.startsWith(u8, s.model().text(s.w.app, 2), "unsaved")) return error.DraftLost;
-        try s.key("cmd-r");
+        try s.dispatch(.refresh, 0);
+        try s.expectDecision(.file, .refresh);
+        try s.key("escape");
         try s.settle();
+        if (!s.model().rejected or !std.mem.startsWith(u8, s.model().text(s.w.app, 2), "unsaved")) return error.RejectedDraftLost;
+        try s.key("cmd-r");
+        try s.expectDecision(.file, .refresh);
+        try s.confirm();
         if (s.model().rejected or !core.eq(s.model().text(s.w.app, 2), "external draft")) return error.ReloadFailed;
         try s.action(.close, 0);
+        try s.expectDecision(.file, .close);
+        try s.confirm();
         try s.root.update(s.w.app, brokenRead);
         try s.settle();
         if (s.model().message == null or !s.model().state.edited) return error.ReadErrorLost;
@@ -162,6 +239,7 @@ const Screen = struct {
             }
         } else return error.FixtureNotFound;
         if (s.model().state.content == null) return error.NoPreview;
+        try s.protectFile();
         try s.action(.edit, 0);
         try s.key("home");
         try s.typeText("grove");
@@ -172,18 +250,43 @@ const Screen = struct {
             return error.TypingFailed;
         }
         try s.key("cmd-s");
+        // The UI has dispatched the save but has not processed the response.
+        if (try s.root.update(s.w.app, Model.allowClose)) return error.ClosedDuringSave;
         try s.settle();
         if (!s.model().state.edited or !std.mem.startsWith(u8, s.model().state.content orelse "", "grove\n")) return error.EditNotSaved;
-        try s.stale();
+        try s.stale(.save);
+        try s.stale(.poll);
+        try s.stale(.discard);
         try s.action(.tab, 2);
         try s.action(.tab, 3);
         try s.action(.tab, 4);
-        try s.action(.tab, 1);
+        try s.w.focus(&s.model().fields[2].read(s.w.app).focus_handle, s.w.app);
+        try s.typeText("typed chat");
+        try s.dispatch(.tab, 1);
+        try s.expectDecision(.chat, .tab);
+        try s.key("escape");
+        try s.settle();
+        if (!core.eq(s.model().text(s.w.app, 2), "typed chat") or !core.eq(s.model().state.tab, "chat")) return error.ChatLost;
+        try s.dispatch(.tab, 1);
+        try s.expectDecision(.chat, .tab);
+        try s.confirm();
+        if (!core.eq(s.model().state.tab, "issues") or s.model().state.chat.len > 0) return error.NavigationFailed;
         try s.action(.new_issue, 0);
         try s.typeText("smoke");
+        try s.dispatch(.close, 0);
+        try s.expectDecision(.issue, .close);
+        try s.dispatch(.keep_writing, 0);
+        try s.settle();
+        if (!core.eq(s.model().text(s.w.app, 1), "smoke") or s.model().focused(s.w, s.w.app) != 1) return error.IssueLost;
         try s.key("cmd-enter");
         try s.settle();
         if (s.model().state.issues.len == 0 or !core.eq(s.model().state.issues[0].title, "smoke")) return error.IssueNotSaved;
+        try s.w.focus(&s.model().fields[2].read(s.w.app).focus_handle, s.w.app);
+        try s.typeText("comment");
+        try s.dispatch(.issue, 0);
+        try s.expectDecision(.comment, .issue);
+        try s.confirm();
+        if (s.model().state.selected != 0 or s.model().state.issues[0].comments.len != 0) return error.CommentSubmitted;
     }
     fn demo(s: Screen, command: @import("gallery.zig").Demo) !void {
         try s.action(.demo, @backingInt(command));
@@ -284,6 +387,20 @@ pub fn run(init: std.process.Init, config: main.Config, path: Str) !void {
     }
     if (env.get("GROVE_GALLERY_SMOKE") != null and cfg.components) try s.gallery();
     if (env.get("GROVE_SMOKE") != null) try s.smoke();
+    if (env.get("GROVE_DRAFT_GUARD")) |scenario| {
+        try s.action(.edit, 0);
+        try s.key("cmd-a");
+        try s.typeText("oak");
+        if (core.eq(scenario, "conflict")) {
+            try s.competingDraft();
+            try s.key("cmd-s");
+            try s.settle();
+            if (!s.model().rejected or !core.eq(s.model().text(s.w.app, 2), "oak")) return error.DraftLost;
+        } else {
+            try s.key("escape");
+            try s.expectDecision(.file, .close);
+        }
+    }
     var output = try driver.renderSceneToImage(w.scene(), gp.atlas.deviceSize(@intCast(width), @intCast(height)));
     var pixels = gp.BgraImage.fromBgra(a, width, height, output.bytes) catch |err| {
         output.deinit();
@@ -306,11 +423,25 @@ pub fn verifyHost(app: *gp.App) !void {
     const host = try handle.resolve(app);
     try host.draw(true);
     const w = host.window;
+    const root = handle.downcast(Model) orelse return error.MissingRoot;
+    if (core.eq((try root.read(app)).state.dialog, "new_issue")) {
+        _ = try w.dispatchKeystroke(.{ .key = "x", .key_char = "x" });
+        try host.draw(true);
+        if (host.observers.close.invoke(.{w}) orelse true) return error.NativeVetoMissing;
+        try host.draw(true);
+        const pending = (try root.read(app)).leaving orelse return error.NativeGuardMissing;
+        if (pending.target != null or pending.kind != .issue) return error.NativeGuardWrong;
+        _ = try w.dispatchKeystroke(.{ .key = "escape" });
+        try host.draw(true);
+        if (!core.eq((try root.read(app)).text(app, 1), "x")) return error.NativeDraftLost;
+        host_passed = true;
+        return;
+    }
+    if (!(host.observers.close.invoke(.{w}) orelse return error.NativeVetoMissing)) return error.EmptyWindowBlocked;
     _ = try w.dispatchKeystroke(.{ .key = "f", .modifiers = .{ .platform = true } });
     try host.draw(true);
     _ = try w.dispatchKeystroke(.{ .key = "r", .key_char = "r" });
     try host.draw(true);
-    const root = handle.downcast(Model) orelse return error.MissingRoot;
     const m = try root.read(app);
     if (!core.eq(m.text(app, 0), "r")) return error.HostTypingFailed;
     host_passed = true;

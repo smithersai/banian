@@ -26,12 +26,18 @@ git -C "$repo" ls-files --stage -z > "$GROVE_HOME/index.before"
 printf 'Local work in progress\n' > "$repo/README.md"
 before="$(shasum -a 256 "$repo/README.md")"
 git -C "$repo" status --porcelain -z > "$GROVE_HOME/status.before"
-unset GROVE_HOST_TEST GROVE_CAPTURE GROVE_SMOKE GROVE_PICK GROVE_METER GROVE_COMPACT GROVE_MOUSE_PICK GROVE_GALLERY_SMOKE GROVE_PAGE GROVE_RECOVERY
+unset GROVE_HOST_TEST GROVE_CAPTURE GROVE_SMOKE GROVE_PICK GROVE_METER GROVE_COMPACT GROVE_MOUSE_PICK GROVE_GALLERY_SMOKE GROVE_PAGE GROVE_RECOVERY GROVE_DRAFT_GUARD
 GROVE_CAPTURE="$GROVE_HOME/gallery.png" GROVE_HOME="$GROVE_HOME/unused" GROVE_GALLERY_SMOKE=1 "$app" --components
 test -s "$GROVE_HOME/gallery.png"
 test ! -e "$GROVE_HOME/unused"
 "$cli" branch --repo "$repo" --branch main >/dev/null
-GROVE_HOST_TEST=1 python3 -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=30, check=True)' "$app" --repo "$repo"
+check_host_window() {
+    GROVE_HOST_TEST=1 python3 -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=30, check=True)' "$app" --repo "$repo"
+}
+check_host_window
+"$cli" dialog --repo "$repo" --dialog new_issue >/dev/null
+check_host_window
+"$cli" dialog --repo "$repo" --dialog '' >/dev/null
 GROVE_CAPTURE="$GROVE_HOME/start.png" "$app"
 GROVE_CAPTURE="$GROVE_HOME/compact.png" GROVE_COMPACT=1 "$app"
 GROVE_CAPTURE="$GROVE_HOME/mouse.png" GROVE_MOUSE_PICK=1 GROVE_PICK="$repo" "$app"

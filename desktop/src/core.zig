@@ -163,7 +163,7 @@ pub fn problem(reason: Str) Str {
     if (eq(reason, "invalid_home")) return "Banian can’t use its data folder. Check the folder location and permissions.";
     if (eq(reason, "FileNotFound")) return "A required file or folder may have moved. Check its location.";
     if (eq(reason, "project_not_found")) return "This folder isn’t an existing Git root. Choose the repository’s top-level Git folder.";
-    if (eq(reason, "draft_blocked")) return "Unsaved text is still here. Copy it somewhere private before pressing ⌘R to reload.";
+    if (eq(reason, "draft_blocked")) return "Your draft is still here. Copy it somewhere private before reloading.";
     if (eq(reason, "action_pending")) return "Wait for the current action to finish, then try again.";
     if (eq(reason, "AccessDenied")) return "Access was denied. Check your file and folder permissions.";
     if (eq(reason, "invalid_repo") or eq(reason, "not_a_repository") or eq(reason, "not_a_git_repository") or eq(reason, "not_repo")) return "Banian couldn’t find a Git repository here. Choose the root folder of an existing Git repository.";
@@ -174,9 +174,9 @@ pub fn problem(reason: Str) Str {
     if (eq(reason, "object_too_large")) return "The edit or preview is too large. Keep edit text within 1 MiB or open large files in an external viewer.";
     if (eq(reason, "push_too_large")) return "These edits exceed Banian’s size limit. Keep a private copy before trying a smaller edit.";
     if (eq(reason, "edits_stale")) return "Saved edits are out of date. Compare them with the current files before continuing.";
-    if (eq(reason, "stale_version")) return "The workspace changed. Copy any unsaved text somewhere private, then press ⌘R and review the latest version.";
+    if (eq(reason, "stale_version")) return "The workspace changed. Copy any unsaved text somewhere private before reloading with ⌘R.";
     if (eq(reason, "stale_head")) return "The checked-out revision changed. Review the current version before saving.";
-    if (eq(reason, "stale_selection")) return "The view changed while you were typing. Your text is still here. Copy it somewhere private before pressing ⌘R to reload.";
+    if (eq(reason, "stale_selection")) return "The view changed while you were typing. Your draft is still here. Copy it somewhere private before reloading.";
     if (eq(reason, "not_text")) return "This file cannot be opened as text. Use a viewer for this file type.";
     if (eq(reason, "invalid_issue")) return "Give the issue a title and try again.";
     if (eq(reason, "Banian could not allocate a response.")) return "Banian could not allocate a response. Check available memory and try again.";

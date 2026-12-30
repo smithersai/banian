@@ -84,14 +84,16 @@ const Click = struct {
     pub fn deinit(self: *Click) void {
         self.weak.deinit();
     }
-    pub fn call(self: *Click, _: *const g.ClickEvent, _: *Window, app: *g.App) !void {
-        self.weak.update(app, &Dispatch{ .click = self }) catch |err| if (err != error.EntityReleased) return err;
+    pub fn call(self: *Click, _: *const g.ClickEvent, w: *Window, app: *g.App) !void {
+        self.weak.update(app, &Dispatch{ .click = self, .window = w }) catch |err| if (err != error.EntityReleased) return err;
     }
     const Dispatch = struct {
         click: *Click,
+        window: *Window,
         pub fn call(job: *const Dispatch, m: *Model, cx: *Cx) !void {
             const c = job.click;
             if (m.generation != c.generation or m.state.version != c.version) return;
+            if (c.intent.verb == .leave) return m.confirmLeave(job.window, cx);
             try m.invoke(c.intent, cx);
         }
     };
@@ -181,7 +183,9 @@ pub const UI = struct {
         return (try u.row()).wFull().h(px(64)).flexNone().pl(px(92)).pr(px(20)).bg(g.rgba(0x082e2bd9)).windowControlArea(.drag).child(try u.brand());
     }
     pub fn alert(u: UI, msg: Str, close: Intent) !Div {
-        return (try u.row()).wFull().flexNone().px4().py2().bg(rgb(0x542d20)).child((try u.text(msg, 14, 0xffebd8)).flex1().role(.alert)).child(try u.button("Dismiss", close, false));
+        var notice = (try u.row()).wFull().flexNone().px4().py2().bg(rgb(0x542d20)).child((try u.text(msg, 14, 0xffebd8)).flex1().role(.alert));
+        if (u.m.rejected) notice = notice.child(try u.btn("Reload…", .refresh));
+        return notice.child(try u.button("Dismiss", close, false));
     }
     pub fn backdrop(u: UI) !Div {
         const art = &u.m.art.?;
@@ -220,6 +224,7 @@ const discussions = @import("discussions.zig");
 
 fn workspace(u: UI) !Div {
     const s = &u.m.state;
+    if (u.m.leaving) |decision| return leavePrompt(u, decision);
     if (s.dialog.len != 0) return (try u.backdrop()).child(try u.top()).child(try modal(u));
     const narrow = u.width < 972;
     var head = (try u.top()).child((try u.strong(if (narrow) s.repo else try u.fmt("{s} / {s}", .{ s.owner, s.repo }))).flex1());
@@ -258,6 +263,35 @@ fn workspace(u: UI) !Div {
     if (!u.m.usesList()) page = page.overflowYScroll().trackScroll(u.m.page);
     const content = if (eq(s.tab, "issues")) try discussions.issues(u) else if (eq(s.tab, "runs")) try discussions.runs(u) else if (eq(s.tab, "chat")) try discussions.chat(u) else if (eq(s.tab, "changes")) try repo.changes(u) else try repo.code(u);
     return body.child(page.child(content));
+}
+
+fn leavePrompt(u: UI, decision: main.Leave) !Div {
+    const exit = decision.target == null;
+    const reload = !exit and decision.target.?.verb == .refresh;
+    const title = if (exit) "Close Banian?" else if (reload) "Reload the workspace?" else switch (decision.kind.?) {
+        .file => "Discard this draft?",
+        .issue => "Discard this issue draft?",
+        .comment => "Discard this comment?",
+        .chat => "Discard this message?",
+    };
+    const detail = if (exit)
+        "Unsaved text may be lost when this window closes. Keep editing to finish your draft."
+    else if (reload)
+        "Reloading replaces your text with the current workspace version. Keep editing to copy your draft first."
+    else switch (decision.kind.?) {
+        .file => "Only changes since your last save will be lost.",
+        .issue => "The draft will be lost. No issue will be created.",
+        .comment => "Your unsent comment will be lost.",
+        .chat => "Your unsent message will be lost.",
+    };
+    const proceed = if (exit) "Close anyway" else if (reload) "Reload anyway" else "Discard draft";
+    const choices = (try u.row()).mt(px(8)).child(try u.space())
+        .child((try u.btn(proceed, .leave)).textColor(rgb(danger)))
+        .child((try u.primary("Keep editing", .keep_writing)).trackFocus(&u.m.keep_focus));
+    const sheet = (try u.panel()).role(.dialog).ariaLabel(title).w(px(472)).shadowXl().p5().gap3()
+        .child(try u.heading(title)).child(try u.text(detail, 15, muted)).child(choices);
+    return (try u.backdrop()).child(try u.top()).child((try u.col()).absolute().inset0().sizeFull()
+        .itemsCenter().justifyCenter().bg(g.rgba(0x001813aa)).child(sheet));
 }
 
 fn connect(u: UI) !Div {

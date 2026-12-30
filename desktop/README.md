@@ -51,7 +51,15 @@ Choose the local file totals or press ⇧⌘U outside a text field for the stora
 
 ### Recovery
 
-A local database failure affects workspace operations independently of the size comparison. Check free space, permissions or drive availability when the message identifies that cause. Keep the data directory intact. When a background read fails in an open workspace, Banian attempts up to five fresh reads with increasing delays. It never resubmits a rejected edit. If a save fails, copy unsaved text somewhere private before reloading with ⌘R. Check the current revision before saving again. Export existing saved changes before resolving a stale base.
+**Keep editing** returns you to your text. Press Escape or Return on the initially focused button to choose it. Banian asks before closing a changed file or issue draft, leaving an unsent comment or message, or closing a window with unsaved work. **Discard draft** continues the requested navigation. A previously saved private edit stays intact. Removing that saved edit is a separate action.
+
+If a save fails or another client changes the draft, copy any text you want to keep somewhere private. Choose **Reload…** or press ⌘R. **Reload anyway** replaces your text with the latest workspace state. Check the current revision before saving again. Export existing saved changes before resolving a stale base. Banian never automatically resubmits a rejected edit.
+
+The confirmation runs locally and works offline. It requires no account, pairing or cloud service. No draft is copied to the clipboard or sent over the network by the prompt. Approved local clients can still share workspace drafts. The prompt adds no backup or recovery after a forced quit. Save a file with ⌘S to keep a private edit.
+
+Run `./smoke.sh` to exercise both choices, a window close request, a competing local client and a rejected save in a temporary repository. The test checks that cancelling returns the draft and that a confirmed discard cannot erase a newer workspace version.
+
+A local database failure affects workspace operations independently of the size comparison. Check free space, permissions or drive availability when the message identifies that cause. Keep the data directory intact. When a background read fails in an open workspace, Banian attempts up to five fresh reads with increasing delays.
 
 After running `./prepare-core.sh` with no arguments, run this from `desktop` to test database access failure, damage, rollback and recovery on disposable fixtures.
 

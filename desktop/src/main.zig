@@ -21,6 +21,8 @@ pub const Verb = enum {
     choose,
     retry,
     dismiss,
+    keep_writing,
+    leave,
     refresh,
     close,
     storage,
@@ -91,7 +93,7 @@ const Init = struct {
             };
             count += 1;
         }
-        var m = Model{ .cfg = self.config, .focus = try app.focusHandle(), .fields = fields, .list = try .init(app.allocator), .page = try .init(app.allocator), .demo = .{ .page = self.config.page } };
+        var m = Model{ .cfg = self.config, .focus = try app.focusHandle(), .keep_focus = (try app.focusHandle()).tabStop(true), .fields = fields, .list = try .init(app.allocator), .page = try .init(app.allocator), .demo = .{ .page = self.config.page } };
         count = 0;
         errdefer m.deinit();
         try self.window.focus(&m.focus, app);
@@ -126,9 +128,51 @@ fn transient(action: core.Action) bool {
     };
 }
 
+// The workspace has one shared draft slot. Even a draft which has been
+// acknowledged by the core will be cleared by navigation or dialog changes.
+pub const Draft = enum {
+    file,
+    issue,
+    comment,
+    chat,
+
+    fn current(s: *const core.Workspace, title: Str, body: Str) ?Draft {
+        if (eq(s.dialog, "edit")) return if (eq(body, s.content orelse "")) null else .file;
+        if (eq(s.dialog, "new_issue")) return if (title.len > 0 or body.len > 0) .issue else null;
+        if (s.dialog.len > 0 or body.len == 0) return null;
+        if (eq(s.tab, "chat")) return .chat;
+        if (eq(s.tab, "issues") and s.selected > 0) return .comment;
+        return null;
+    }
+};
+
+pub const Leave = struct {
+    // A null target closes the window. This decision belongs to this Mac
+    // window only and never becomes a dialog an agent can answer.
+    target: ?Intent,
+    kind: ?Draft,
+    field: usize,
+    revisions: [3]usize,
+    version: i64,
+};
+
+fn clearsDraft(verb: Verb) bool {
+    return switch (verb) {
+        .tab, .open_issues, .issue, .branch, .root, .up, .entry, .close, .connect, .history, .branches, .storage, .new_issue, .edit, .discard, .run => true,
+        else => false,
+    };
+}
+
+fn windowShouldClose(w: *Window, app: *App) !bool {
+    var root = try w.root(Model) orelse return true;
+    defer root.deinit();
+    return root.update(app, Model.allowClose);
+}
+
 pub const Model = struct {
     cfg: Config,
     focus: gp.FocusHandle,
+    keep_focus: gp.FocusHandle,
     fields: [3]FieldHandle,
     revisions: [3]usize = .{ 0, 0, 0 },
     timer: ?gp.Task(void) = null,
@@ -143,6 +187,11 @@ pub const Model = struct {
     message: ?Str = null,
     passive: bool = false,
     rejected: bool = false,
+    // The last locally changed field, even after a draft acknowledgement.
+    // An agent's change to a different field must not erase local typing.
+    writer: ?usize = null,
+    leaving: ?Leave = null,
+    discarding: bool = false,
     reload_at: ?[3]usize = null,
     queued: ?Intent = null,
     dirty_search: bool = false,
@@ -168,6 +217,7 @@ pub const Model = struct {
         for ([_]?*Job{ self.active, self.sync, self.snapshot }) |j| if (j) |it| it.release();
         if (self.art) |*art| art.deinit();
         self.focus.deinit();
+        self.keep_focus.deinit();
         for (&self.fields) |*f| f.deinit();
         self.files.deinit(a);
         a.free(self.repo);
@@ -199,6 +249,7 @@ pub const Model = struct {
         self.state = .{};
         self.files.clearRetainingCapacity();
         self.rejected = false;
+        self.writer = null;
         self.message = null;
         self.failures = 0;
         self.queued = null;
@@ -241,7 +292,10 @@ pub const Model = struct {
                 if (i == 0) {
                     self.dirty_search = true;
                     try self.filter(cx.app);
-                } else self.dirty_body = true;
+                } else {
+                    self.dirty_body = true;
+                    self.writer = i;
+                }
                 self.edit_at = now(cx.app) + 180;
             }
             cx.notify();
@@ -258,16 +312,28 @@ pub const Model = struct {
         self.poll_at = time + 550;
         const reload = self.reload_at;
         self.reload_at = null;
+        const discarding = self.discarding;
+        self.discarding = false;
         if (job.failure) |reason| {
             self.queued = null;
             if (read) {
-                if (self.message == null or self.passive) {
+                if (reload != null) {
+                    self.message = "Banian couldn’t reload the workspace. Your draft is still here. Press ⌘R to try again.";
+                    self.passive = false;
+                    cx.notify();
+                } else if (self.message == null or self.passive) {
                     self.fail(reason, cx);
                     self.passive = true;
                 }
                 self.failures +|= 1;
                 self.poll_at = if (core.retryMs(self.failures)) |ms| time + ms else std.math.maxInt(i64);
             } else {
+                if (discarding) {
+                    // A failed transition did not discard anything. Preserve
+                    // the local text and never retry the navigation implicitly.
+                    self.rejected = true;
+                    self.dirty_body = true;
+                }
                 switch (action) {
                     .draft, .edit, .issue, .chat, .comment => {
                         self.rejected = true;
@@ -294,11 +360,13 @@ pub const Model = struct {
         if (read and old.version != next.version) self.queued = null;
         if (reload) |versions| if (std.mem.eql(usize, &versions, &self.revisions)) {
             self.rejected = false;
+            self.writer = null;
             self.dirty_body = false;
             self.message = null;
             self.focus_next = if (eq(next.dialog, "edit")) 2 else if (eq(next.dialog, "new_issue")) 1 else 3;
         };
-        if ((self.dirty_body or self.rejected) and (reset or (read and (!eq(old.body, next.body) or !eq(old.title, next.title))))) {
+        const protect = self.dirty_body or self.rejected or (read and self.writer != null and self.draft(app) != null);
+        if (protect and (reset or (read and (!eq(old.body, next.body) or !eq(old.title, next.title))))) {
             self.fail("stale_selection", cx);
             self.rejected = true;
             self.queued = null;
@@ -326,6 +394,7 @@ pub const Model = struct {
         if (!self.dirty_body and !self.rejected) {
             try self.load(app, 1, next.title);
             try self.load(app, 2, next.body);
+            if (reset or action == .chat or action == .comment or action == .issue or discarding) self.writer = null;
         }
         if (!eq(next.sync, old.sync) or !eq(next.branch, old.branch)) self.sync_at = 0;
         const prev = self.snapshot;
@@ -366,7 +435,7 @@ pub const Model = struct {
             job.release();
         };
         const s = &self.state;
-        if (self.snapshot == null or self.picker != null) return;
+        if (self.snapshot == null or self.picker != null or self.leaving != null) return;
         if (!eq(s.sync, "off") and s.sync.len != 0 and s.branch.len != 0 and self.sync == null and time >= self.sync_at) {
             self.sync_at = time + 30000;
             self.sync = try Job.start(.{ .action = .sync_tick, .repo = self.repo, .branch = s.branch }, time);
@@ -409,7 +478,57 @@ pub const Model = struct {
         const inv = self.state.pairing orelse return error.MissingCode;
         return std.fmt.allocPrint(arena, "{s} connect --repo {s} --code {s} --name NAME", .{ try core.shellArg(arena, self.cfg.cli), try core.shellArg(arena, self.repo), try core.shellArg(arena, inv.code) });
     }
+    fn draft(self: *const Model, app: *App) ?Draft {
+        return Draft.current(&self.state, self.text(app, 1), self.text(app, 2));
+    }
+    fn ask(self: *Model, target: ?Intent, kind: ?Draft, cx: *Cx) void {
+        self.queued = null;
+        self.leaving = .{
+            .target = target,
+            .kind = kind,
+            .field = self.writer orelse if (eq(self.state.dialog, "new_issue")) 1 else 2,
+            .revisions = self.revisions,
+            .version = self.state.version,
+        };
+        self.focus_next = 3;
+        cx.notify();
+    }
+    pub fn allowClose(self: *Model, cx: *Cx) !bool {
+        if (self.cfg.components or self.snapshot == null) return true;
+        if (self.leaving != null) return false;
+        try self.observe(cx);
+        const kind = self.draft(cx.app);
+        if (kind == null and !self.rejected and !self.dirty_body and self.reload_at == null) return true;
+        if (self.active) |job| if (!transient(job.request.action)) {
+            self.fail("action_pending", cx);
+            return false;
+        };
+        self.ask(null, kind, cx);
+        return false;
+    }
+    fn keepWriting(self: *Model, cx: *Cx) void {
+        const decision = self.leaving orelse return;
+        self.leaving = null;
+        self.focus_next = decision.field;
+        cx.notify();
+    }
+    pub fn confirmLeave(self: *Model, w: *Window, cx: *Cx) !void {
+        const decision = self.leaving orelse return;
+        try self.observe(cx);
+        self.keepWriting(cx);
+        if (!std.mem.eql(usize, &decision.revisions, &self.revisions)) return;
+        const target = decision.target orelse return w.removeWindow();
+        if (decision.version != self.state.version or self.active != null) return;
+        try self.request(target, cx, true);
+    }
     pub fn invoke(self: *Model, intent: Intent, cx: *Cx) anyerror!void {
+        if (self.leaving != null) {
+            if (intent.verb == .keep_writing) self.keepWriting(cx);
+            return;
+        }
+        try self.request(intent, cx, false);
+    }
+    fn request(self: *Model, intent: Intent, cx: *Cx, confirmed: bool) anyerror!void {
         const op = intent.verb;
         const i = intent.index;
         const app = cx.app;
@@ -482,12 +601,17 @@ pub const Model = struct {
         }
         if (op == .retry and self.repo.len != 0) return self.start(.{ .action = .state }, cx);
         if (self.snapshot == null) return;
-        if (op == .refresh and self.rejected) {
+        const reload = op == .refresh and self.rejected;
+        if (!confirmed and (reload or clearsDraft(op))) {
+            const kind = self.draft(app);
+            if (kind != null or reload) return self.ask(intent, kind, cx);
+        }
+        if (reload) {
             try self.start(.{ .action = .state }, cx);
             self.reload_at = self.revisions;
             return;
         }
-        if (op != .submit and op != .close and self.dirty_body) {
+        if (!confirmed and op != .submit and op != .close and self.dirty_body) {
             self.queued = intent;
             try self.start(.{ .action = .draft, .title = self.text(app, 1), .body = self.text(app, 2) }, cx);
             self.dirty_body = false;
@@ -496,7 +620,7 @@ pub const Model = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const tmp = arena.allocator();
-        const request: core.Request = switch (op) {
+        const req: core.Request = switch (op) {
             .refresh => .{ .action = .refresh },
             .root => .{ .action = .open, .path = "" },
             .up => .{ .action = .open, .path = std.fs.path.dirname(s.path) orelse "" },
@@ -527,10 +651,11 @@ pub const Model = struct {
             } },
             else => return,
         };
-        try self.start(request, cx);
-        if (op == .submit or op == .close) self.dirty_body = false;
+        try self.start(req, cx);
+        self.discarding = confirmed;
+        if (op == .submit or op == .close or confirmed) self.dirty_body = false;
     }
-    pub fn focused(self: *Model, w: *Window, app: *App) ?usize {
+    pub fn focused(self: *const Model, w: *Window, app: *App) ?usize {
         for (self.fields, 0..) |field, i| if (w.isFocused(field.read(app).focus_handle.id)) return i;
         return null;
     }
@@ -541,12 +666,16 @@ pub const Model = struct {
         const field = self.focused(w, cx.app);
         const enter = eq(key, "enter") or eq(key, "return");
         var op: ?Verb = null;
-        if (cmd and (eq(key, "q") or eq(key, "w"))) w.removeWindow() else if (eq(key, "tab") and !cmd) {
+        if (self.leaving != null and !eq(key, "tab")) {
+            if (eq(key, "escape") and !event.is_held) self.keepWriting(cx) else if (!cmd) return;
+        } else if (cmd and (eq(key, "q") or eq(key, "w"))) {
+            if (!event.is_held and try self.allowClose(cx)) w.removeWindow();
+        } else if (eq(key, "tab") and !cmd) {
             if (self.cfg.components) self.demo.menu = false;
             if (k.modifiers.shift) w.focusPrev() else w.focusNext();
         } else if (self.cfg.components and cmd and key.len == 1 and key[0] >= '1' and key[0] <= '7') try self.invoke(.{ .verb = .page, .index = key[0] - '1' }, cx) else if (self.cfg.components and self.demo.menu and field == null and self.demo.menuKey(key)) {
             cx.notify();
-        } else if (eq(key, "escape")) {
+        } else if (eq(key, "escape") and !event.is_held) {
             if (self.state.dialog.len > 0 or self.cfg.components) op = .close;
             try w.focus(&self.focus, cx.app);
         } else if (cmd and eq(key, "o")) op = .choose else if (cmd and eq(key, "u") and k.modifiers.shift and field == null and self.state.dialog.len == 0) op = .storage else if (cmd and eq(key, "r") and !event.is_held) op = .refresh else if (cmd and eq(key, "f") and eq(self.state.tab, "code") and self.state.content == null and self.state.dialog.len == 0) try w.focus(&self.fields[0].read(cx.app).focus_handle, cx.app) else if (cmd and ((eq(key, "s") and eq(self.state.dialog, "edit")) or enter) and !event.is_held) op = .submit else if (enter and field != null) {
@@ -567,7 +696,7 @@ pub const Model = struct {
     pub fn render(self: *Model, w: *Window, cx: *Cx) !gp.Div(Window) {
         if (self.focus_next) |i| {
             self.focus_next = null;
-            try w.focus(if (i < 3) &self.fields[i].read(cx.app).focus_handle else &self.focus, cx.app);
+            try w.focus(if (self.leaving != null) &self.keep_focus else if (i < 3) &self.fields[i].read(cx.app).focus_handle else &self.focus, cx.app);
         }
         if (self.next_title) {
             self.next_title = false;
@@ -591,6 +720,8 @@ const Launch = struct {
         try setup(cx);
         const handle = try cx.openWindow(.{ .focus = !self.config.host_test, .show = !self.config.host_test, .window_bounds = .centered(null, gp.size(px(1220), px(810)), cx.platform().displayContext()), .window_min_size = gp.size(px(760), px(530)), .titlebar = .{ .title = .newStatic("Banian"), .appears_transparent = true, .traffic_light_position = .init(px(18), px(25)) } }, &self.config);
         self.launched = true;
+        const host = try handle.erase().resolve(cx);
+        try host.window.onWindowShouldClose(windowShouldClose);
         if (options.capture and self.config.host_test) @import("capture.zig").host_window = handle.erase() else cx.activate(true);
     }
 };
@@ -619,6 +750,27 @@ test "launch options never select an implicit project" {
     try std.testing.expect((try Config.parse(&.{"--components"})).components);
     try std.testing.expectError(error.InvalidArguments, Config.parse(&.{ "--repo", "." }));
     try std.testing.expectError(error.InvalidArguments, Config.parse(&.{ "--components", "--repo", "/tmp" }));
+}
+test "the file guard compares with the saved file, including an empty replacement" {
+    const s = core.Workspace{ .dialog = "edit", .edited = true, .content = "sprout", .body = "seed" };
+    try std.testing.expect(Draft.current(&s, "", "sprout") == null);
+    try std.testing.expect(Draft.current(&s, "", "seed") == .file);
+    try std.testing.expect(Draft.current(&s, "", "") == .file);
+    try std.testing.expect(Draft.current(&.{ .dialog = "edit", .content = "" }, "", "") == null);
+}
+test "unsent text is matched to the active composer only" {
+    const issue = core.Workspace{ .tab = "issues", .selected = 7, .dialog = "new_issue" };
+    try std.testing.expect(Draft.current(&issue, "芽", "") == .issue);
+    try std.testing.expect(Draft.current(&issue, "", "body") == .issue);
+    try std.testing.expect(Draft.current(&issue, "", "") == null);
+    try std.testing.expect(Draft.current(&.{ .tab = "issues", .selected = 7 }, "", " ") == .comment);
+    try std.testing.expect(Draft.current(&.{ .tab = "chat" }, "", "芽") == .chat);
+    try std.testing.expect(Draft.current(&.{ .tab = "chat", .dialog = "connect" }, "", "text") == null);
+    try std.testing.expect(Draft.current(&.{ .tab = "code" }, "old", "old") == null);
+}
+test "guard covers navigation and shared dialogs without blocking submission or pairing decisions" {
+    for ([_]Verb{ .tab, .issue, .close, .storage, .branch, .open_issues, .connect }) |v| try std.testing.expect(clearsDraft(v));
+    for ([_]Verb{ .submit, .toggle, .refresh, .approve, .revoke, .dismiss, .copy_source }) |v| try std.testing.expect(!clearsDraft(v));
 }
 test {
     _ = input;
