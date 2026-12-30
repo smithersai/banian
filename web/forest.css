@@ -24,7 +24,7 @@
 .trees header nav { gap: clamp(24px, 2.6vw, 50px); font-size: 15px; color: inherit }
 .trees header nav a, .trees .logo { color: inherit }
 .trees header nav a:last-child {
-  gap: 8px; border: 1px solid #fffbe89c; border-radius: 40px; padding: 0 19px
+  gap: 8px; border-radius: 40px; padding: 0 19px
 }
 .trees header nav a:last-child:hover, [data-swim]:hover, .next:hover {
   background: #fffbe828; text-decoration: none
