@@ -36,12 +36,15 @@ On Apple silicon with the [desktop prerequisites](desktop/README.md#build-and-ve
 ```sh
 cd desktop
 ./prepare-core.sh
+python3 -I ../checks/local-source.py
 zig build test
 ./smoke.sh
 ./bundle.sh
 ```
 
 The first command in the desktop directory fetches a public, [pinned Hub revision](desktop/hub-revision) and builds only its `grove` CLI and static Zig library. No project data is sent to Hub. A clean existing checkout at the pin also works with `./prepare-core.sh /absolute/path/to/hub`. Zig verifies the public [zgpui archive and content hash](desktop/build.zig.zon) on first build. To prepare an offline build, fetch both pins in advance and run `zig build --fetch` in `desktop`. Keep the Zig package cache, SDK, CLI and static library together for subsequent builds. The packaged app opens local Git projects offline. It embeds its own UI and artwork. SFS is independently built and tested in [its repository](https://github.com/smithersai/sfs).
+
+The [Mac core check](checks/local-source.py) and [browser test](web/local-source.spec.mjs) use disposable projects with different committed, staged and working text. The Mac opens the commit and retains private edits across processes. The browser opens the working file. Both must leave all three Git states intact. The Python check runs offline without a window. Use `./smoke.sh` for the native UI.
 
 ## Upgrading a checkout
 

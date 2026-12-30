@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
 
-// The Mac worker test in desktop/src/core.rs opens the commit in this situation.
+// The Mac core check in checks/local-source.py opens the commit in this situation.
 // A browser folder import must start from the working file, even on another branch.
 test("a tab fork keeps unstaged text without changing Git or the working file", async ({ page, context }, info) => {
   const repo = info.outputPath("project")
