@@ -3,20 +3,24 @@ import { test, expect } from "./browser.fixture.mjs"
 if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://banian.ai" })
 const button = (page, name) => page.getByRole("button", { name, exact: true })
 
-test("the same leaf button stays legible and in place in the workspace and gallery", async ({ page }) => {
+test("the same primary button stays legible and in place in the workspace and gallery", async ({ page }) => {
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 780 })
     for (const path of ["/components/", "/app/"]) {
       await page.goto(path)
-      const leaf = button(page, "Choose a folder")
-      await expect(leaf).toBeVisible()
+      const primary = button(page, "Choose a folder")
+      await expect(primary).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
-      await leaf.scrollIntoViewIfNeeded()
-      const atRest = await leaf.boundingBox()
-      await leaf.hover()
-      await expect(leaf).toHaveCSS("color", "rgb(19, 63, 51)")
-      expect(await leaf.boundingBox()).toEqual(atRest)
-      expect(await leaf.evaluate(el => getComputedStyle(el, "::before").backgroundImage.startsWith("url("))).toBe(true)
+      await primary.scrollIntoViewIfNeeded()
+      const atRest = await primary.boundingBox()
+      await primary.hover()
+      await expect(primary).toHaveCSS("color", "rgb(19, 63, 51)")
+      expect(await primary.boundingBox()).toEqual(atRest)
+      await expect(primary).toHaveCSS("background-image", /linear-gradient/)
+      await expect(primary).toHaveCSS("box-shadow", /inset/)
+      for (const face of ["::before", "::after"]) {
+        expect(await primary.evaluate((el, pseudo) => getComputedStyle(el, pseudo).backgroundImage, face)).toBe("none")
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     }
   }

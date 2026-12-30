@@ -38,7 +38,7 @@ disabled.disabled = true
 const working = button("Opening…")
 working.disabled = true
 working.setAttribute("aria-busy", "true")
-group("actions", "Buttons & icons", "The leaf and twig come from the homepage. Tab through the controls, then use Space or Enter to press them.",
+group("actions", "Buttons & icons", "Gold marks the primary action. Tab through the controls, then use Space or Enter to press them.",
   panel("Actions",
     line(primary(action("Folder action pressed")), button("Open repo", action("Open action pressed")),
       button("Cancel", action("Cancelled"), "", { variant: "quiet" }),

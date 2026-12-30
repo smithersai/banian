@@ -1,4 +1,4 @@
-/* Banian controls. The build reuses the same two paintings as the forest CTA. */
+/* Banian controls. */
 :root {
   --grove-pond: #042522; --grove-bark: #563a24; --grove-pine: #133f33;
   --grove-ink: #fff9df; --grove-sage: #c4d9bc; --grove-shoot: #cbef99;
@@ -6,7 +6,6 @@
   --grove-edge: #aec78e9e; --grove-hit: 46px; --grove-gap: 12px;
   --grove-contour: 23px 14px 24px 15px / 17px 24px 16px 22px;
   --grove-spring: .28s cubic-bezier(.2,.82,.36,1.24);
-  --grove-leaf: url("{{leaf}}"); --grove-twig: url("{{twig}}")
 }
 .g-icon {
   width: 21px; height: 21px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7;
@@ -27,18 +26,17 @@
   border-color: #d9dc958e; box-shadow: inset 0 2px #e6eead21, inset 0 -3px #031e174f
 }
 .g-primary {
-  margin: 5px 10px; min-height: 56px; padding: 8px 25px 8px 39px; gap: 14px; white-space: nowrap;
-  font-size: 18px; font-weight: 600; letter-spacing: -.02em; color: var(--grove-pine); border: 0
+  min-height: 52px; padding: 10px 21px 12px 24px; gap: 14px; white-space: nowrap;
+  font-size: 17px; font-weight: 620; letter-spacing: -.02em; color: var(--grove-pine);
+  border: 1px solid #ffe8a9; border-radius: var(--grove-contour);
+  background: linear-gradient(170deg, #fff9d6, #f9df94 62%, #efc66d);
+  box-shadow: inset 0 2px #fffdeb, inset 0 -3px #d49a46, 0 2px 0 #81532d, 0 5px 10px #001d2180
 }
-.g-primary::before, .g-primary::after {
-  content: ""; position: absolute; pointer-events: none; z-index: -1; background: center / 100% 100% no-repeat
+.g-primary:enabled:hover { background: linear-gradient(170deg, #fffde9, #ffedac 62%, #ffda7c) }
+.g-primary:enabled:active {
+  background: #f4d187; box-shadow: inset 0 3px 4px #9e63265c, 0 1px 0 #81532d
 }
-.g-primary::before { inset: -11px -10px; background-image: var(--grove-leaf) }
-.g-primary::after {
-  width: 63px; height: 63px; left: -21px; top: -10px;
-  transform-origin: 65% 88%; background-image: var(--grove-twig)
-}
-.g-primary .g-icon { color: #346635; width: 23px; height: 23px }
+.g-primary .g-icon { width: 22px; height: 22px; stroke-width: 2 }
 .g-icon-action { width: var(--grove-hit); padding: 0; gap: 0; border-radius: 50% 44% 48% 41% }
 .g-quiet { color: var(--grove-sage); padding-inline: 13px }
 .g-button:disabled, .g-input:disabled, .g-choice:has(:disabled) { cursor: not-allowed; opacity: .63 }
@@ -113,15 +111,13 @@ textarea.g-input { line-height: 1.55; padding: 17px; border-radius: var(--grove-
 .g-table :is(th,td,caption) { text-align: left; padding: 10px 5px; border-bottom: 1px solid #aac68842; overflow-wrap: anywhere }
 .g-table th { color: var(--grove-shoot); font-weight: 500 }
 @media (prefers-reduced-motion: no-preference) {
-  .g-primary::after, .g-primary::before, .g-button .g-icon, .g-disclosure .g-icon, .g-choice [role=switch]::after {
+  .g-button .g-icon, .g-disclosure .g-icon, .g-choice [role=switch]::after {
     transition: transform var(--grove-spring)
   }
-  .g-primary:enabled:hover::after { transform: rotate(-13deg) scale(1.08) }
   .g-primary:enabled:hover .g-icon { transform: translateX(4px) }
-  .g-button:active:enabled::before, .g-button:active:enabled .g-icon { transform: scale(.97) }
+  .g-button:active:enabled .g-icon { transform: scale(.97) }
 }
 @media (forced-colors: active) {
   .g-button, .g-choice [role=switch] { border: 1px solid ButtonText }
-  .g-primary::before, .g-primary::after { content: none }
   .g-choice [role=switch]::after, .g-status::before { background: ButtonText }
 }

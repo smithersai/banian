@@ -4,7 +4,7 @@
 
 ## Source and inventory
 
-The painted surface comes from [controls.css](controls.css). The build includes the homepage leaf and twig SVGs in the workspace stylesheet. It loads no additional image for each button. Use Newsreader italic for titles, Geist for actions and Geist Mono for paths. Use the named color, spacing, hit size, contour and motion tokens in the stylesheet. Keep text and hit boxes stationary. Restrict movement to the decoration and honor reduced motion.
+The painted surface comes from [controls.css](controls.css). The primary button uses a gold bevel and the shared contour. Its pressed state reverses the shadow without moving the label. Use Newsreader italic for titles, Geist for actions and Geist Mono for paths. Use the named color, spacing, hit size, contour and motion tokens in the stylesheet. Keep text and hit boxes stationary. Restrict movement to the decoration and honor reduced motion.
 
 | Surface | Components to exercise |
 | --- | --- |

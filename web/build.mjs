@@ -154,9 +154,7 @@ if (import.meta.main) {
   for (const asset of ["workspace.mjs", "browser.mjs", "storage.mjs", "controls.mjs", "github.mjs"]) {
     copyFileSync(join(here, asset), join(out, "app", posix.basename(asset)))
   }
-  const paint = name => "data:image/svg+xml," + encodeURIComponent(
-    read(name + ".svg").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '))
-  const controls = read("controls.css").replace("{{leaf}}", paint("leaf")).replace("{{twig}}", paint("twig"))
+  const controls = read("controls.css")
   writeFileSync(join(out, "app/workspace.css"), controls + "\n" + read("workspace.css"))
   mkdirSync(join(out, "components"), { recursive: true })
   const meter = read("portal.html").match(/<details id="storage"[\s\S]*?<\/details>/)[0]
