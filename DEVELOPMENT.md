@@ -48,6 +48,14 @@ The first command in the desktop directory fetches a public, [pinned Hub revisio
 
 The [Mac core check](checks/local-source.py) and [browser test](web/local-source.spec.mjs) use disposable projects with different committed, staged and working text. The Mac opens the commit and retains private edits across processes. The browser opens the working file. Both must leave all three Git states intact. The Python check runs offline without a window. Use `./smoke.sh` for the native UI.
 
+### Verify which revision a check covers
+
+Run `python3 -I checks/local-source.py -v` from the root after preparing the core. The test applies the Mac Changes patch to its Git parent through a temporary index and compares every file with the private export and the expected bytes. It checks two paths named `README.md`, a UTF-8 marker, CRLF endings and an untouched notice. The committed retry count is 2, the staged value is 7 and the working file says 9.
+
+The test uses Git to look for `Retries: 3` in each captured tree. The first draft passes even after a second draft changes the count back to 2. The second draft fails. A different tree with an unrelated notice edit also passes, so retain the exact tree and parent alongside any result. Moving the branch to a new commit with identical files still invalidates a save against the old parent. The original private edit remains exportable.
+
+This is an independent check of the pinned core. Banian's built-in runner checks an archive of the selected commit and excludes private edits. The test needs no Docker, account, network or existing project and creates no review, check result or commit in your own repository.
+
 ## Upgrading a checkout
 
 For a clone of the former Grove UI repository, update the remote with `git remote set-url origin https://github.com/smithersai/banian.git`. No new checkout is required.
