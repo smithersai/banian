@@ -7,13 +7,15 @@ Banian gives developers and coding agents separate workspaces that share unchang
 ## Try it
 
 1. Make a new folder containing just `note.txt`. Put `seed` in it, with no trailing newline.
-2. Open [Banian](https://banian.ai/app/) in a desktop browser. Click **Choose a folder** and select that folder. Your folder stays local. No account or install needed.
+2. Open [Banian](https://banian.ai/app/) in a new desktop browser tab. Click **Choose a folder** and select that folder. Your folder stays local. No account or install needed.
 3. Click **Fork branch**, enter `canopy`, then click **Create branch**. You should see **4 B used · 4 B saved**. Two branches share one file.
 4. Replace `seed` with `oak`. Now you have **7 B used · 0 B saved**. Switch to `main` and you’ll still see `seed`.
+5. Switch back to `canopy` and click **Download file**. Save the downloaded `note.txt` outside the original folder.
+6. Before closing or reloading the tab, open both files in a text editor. Check for `oak` in the download and `seed` in the original.
 
-The meter counts logical file bytes across both branches. If the numbers differ, check for extra files or a trailing newline.
+**Browser edits live only in this tab.** If the download was canceled, check that `canopy` still shows `oak` and try **Download file** again.
 
-Browser edits stay in this tab. To keep `oak`, switch back to `canopy` and click **Download file** before closing or reloading. The original file stays untouched.
+The meter counts logical file bytes across both branches. “Saved” means bytes you avoid copying. If the numbers differ, check for extra files or a trailing newline.
 
 ## Source
 

@@ -1,7 +1,8 @@
 // node web/build.mjs && node --test web/site.browser.mjs
 import assert from "node:assert/strict"
-import { globSync, mkdirSync, readFileSync } from "node:fs"
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
+import { tmpdir } from "node:os"
 import { extname, join } from "node:path"
 import { after, before, test } from "node:test"
 import { chromium } from "playwright"
@@ -585,6 +586,48 @@ test("every page has the Banian name and icon, and code shows every character", 
     }).map(node => node.textContent))
     assert.deepEqual(joined, [], path)
   }
+})
+
+test("the docs example keeps the downloaded edit and the original after closing the tab", async t => {
+  const root = mkdtempSync(join(tmpdir(), "banian-docs-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const folder = join(root, "original")
+  mkdirSync(folder)
+  writeFileSync(join(folder, "note.txt"), "seed")
+
+  const p = await open(t, {}, "/docs/")
+  await p.locator('article a[href="/app/"]').click()
+  const button = name => p.getByRole("button", { name, exact: true })
+  const picker = p.waitForEvent("filechooser")
+  await button("Choose a folder").click()
+  await (await picker).setFiles(folder)
+  const editor = p.getByLabel("File content")
+  const branch = p.getByLabel("Select branch")
+  const meter = p.locator("#storage [role=status]")
+  const checkText = text => p.waitForFunction(value =>
+    document.querySelector('[aria-label="File content"]').value === value, text)
+  await button("Fork branch").click()
+  await p.getByLabel("New branch name").fill("canopy")
+  await button("Create branch").click()
+  assert.equal(await branch.inputValue(), "canopy")
+  await checkText("seed")
+  assert.equal(await meter.innerText(), "4 B used · 4 B saved")
+  await editor.fill("oak")
+  assert.equal(await meter.innerText(), "7 B used · 0 B saved")
+  for (const [name, text] of [["main", "seed"], ["canopy", "oak"]]) {
+    await branch.selectOption(name)
+    await checkText(text)
+  }
+
+  const downloaded = p.waitForEvent("download")
+  await button("Download file").click()
+  const file = await downloaded
+  assert.equal(file.suggestedFilename(), "note.txt")
+  await file.saveAs(join(root, "note.txt"))
+  assert.equal(await meter.innerText(), "7 B used · 0 B saved")
+  await p.close()
+  assert.equal(readFileSync(join(root, "note.txt"), "utf8"), "oak")
+  assert.equal(readFileSync(join(folder, "note.txt"), "utf8"), "seed")
 })
 
 test("docs preserve every code example, table row, current page and mobile navigation", async t => {

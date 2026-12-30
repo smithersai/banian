@@ -1,21 +1,34 @@
 # Banian
 
-Banian gives people and agents separate workspaces on shared file content. Open a folder in the browser, use SFS on macOS or work in native Git worktrees. The browser preview and local tools need no account.
+Banian gives people and agents separate workspaces that share unchanged files. Try a local folder in a desktop browser without installing anything or signing in.
 
-Open [the workspace](/app/) and select **Choose a folder** to work locally. For a public GitHub repository, open **Advanced**. Importing it requests the tree and file previews from GitHub over the network.
+## Keep a copy of your first edit
 
-Try [the four-byte example on GitHub](https://github.com/smithersai/banian) to see what happens when two branches share a file and one changes.
+Your folder stays on this device. Browser branches and edits last only in this tab. **Download the edited file before you close or reload the workspace.**
 
-## Storage at a glance
+1. Make a new folder with one plain text file, `note.txt`. Type `seed` and save it without a trailing newline.
+2. Open [the workspace](/app/) in a new tab. Once it loads, you can work offline. Select **Choose a folder** and open your new folder.
+3. Select **Fork branch**, enter `canopy` and select **Create branch**. Replace `seed` with `oak`.
+4. Switch to `main` in the branch menu. You should see `seed`. Switch back to `canopy` and check for `oak`.
+5. Select **Download file**. The download uses the same name, `note.txt`, so save it outside the original folder. Download each file you want to keep separately.
+6. Open both files in a text editor. The download should read `oak` and the original should still read `seed`.
 
-Fork a branch in the browser workspace. **Tab storage** shows the content used and saved across this project. Expand it for exact bytes and the full-copy baseline. The [storage guide](storage.md) explains CitC, private edits, branch sync and team boundaries.
+**Missing the download?** Keep the tab open. Check your browser’s downloads, then select `canopy`, confirm you see `oak` and try **Download file** again.
+
+## What does “saved” mean?
+
+In **Tab files**, “saved” means bytes you avoid copying across branches. When both branches share `seed`, the meter shows **4 B used · 4 B saved**. After the edit it shows **7 B used · 0 B saved**. Downloading a file leaves those numbers unchanged. See [Storage and sharing](storage.md) for the full breakdown.
+
+## Open a public repository
+
+In the workspace, expand **Advanced**. Importing a public repository requests the file tree and previews from GitHub over the network.
 
 ## Pages
 
-- [Quickstart](quickstart.md): Install `sfs`, add a repository, make a branch, remove it.
+- [SFS quickstart](quickstart.md) for installing `sfs` and making branch folders on macOS.
 - [Connect an agent](mcp.md) on this computer or through Banian Cloud.
-- [How it works](how-it-works.md): Branches, disk sharing, removal and generated files.
-- [Worktrees CLI](worktrees.md): Daemonless copy-on-write worktrees on macOS and Linux with `smthrs worktrees`.
-- [Commands](commands.md): `sfs` commands, `--json`, exit codes and variables.
-- [Limits](limits.md): What is slower, what is not supported, and what stays private.
-- [Troubleshooting](troubleshooting.md): Messages and what to do.
+- [How it works](how-it-works.md) covers branches, disk sharing, removal and generated files.
+- [Worktrees CLI](worktrees.md) explains how to use `smthrs worktrees` on macOS and Linux without a daemon.
+- [Commands](commands.md) lists `sfs` commands, `--json`, exit codes and variables.
+- [Limits](limits.md) covers performance, compatibility and privacy.
+- [Troubleshooting](troubleshooting.md) explains common messages and what to do.
