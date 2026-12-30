@@ -11,6 +11,15 @@ Banian uses the CitC (Client in the Cloud) design. A workspace can share a snaps
 
 This describes the [SFS core](https://github.com/smithersai/sfs). The [macOS quickstart](quickstart.md) uses a pinned branch-folder release. [Native worktrees](worktrees.md) instead use Git and the host filesystem. Their physical sharing depends on disk support.
 
+## Opening the same folder on web and Mac
+
+In a disposable Git project, commit `seed` in `note.txt`, stage `bud`, then save `sprout` to disk without staging it. Once the browser workspace has loaded, you can check both views offline without an account.
+
+- **Browser.** Choose the folder and open `note.txt`. You see `sprout`. The initial `main` label names a branch in this tab even if Git has a different branch checked out. **Fork branch** makes another copy in the tab.
+- **Mac.** Open the Git root on that same branch. You see the committed `seed` unless you have a private edit in that view. Edit the file, save with ⌘S and reopen the same project and branch to see your private edit.
+
+In both cases the checkout should still contain `sprout` and the staged version should still read `bud`. If you switch clients, compare the starting text before editing. To keep a browser edit, use **Download file**, save it outside the checkout and open that file to verify it before closing the tab. Opening the project on Mac won’t import the download.
+
 ## Read the browser meter
 
 Open a folder or public repository in the browser workspace. Expand **Tab files** in the header to inspect all branches of that one project. The meter uses logical file bytes. It cannot measure allocated disk blocks, memory, metadata, caches or compression.
@@ -32,7 +41,7 @@ A local folder selection supplies file sizes and references, excluding Git metad
 ## What stays private and what syncs
 
 - **Browser.** Fork branch creates an in-memory snapshot. Edits, file identities and totals stay in the tab, including while an agent is connected. Download an edited file before closing or reloading. There is no automatic sync, commit, upload or SFS change export here.
-- **Mac.** The [desktop app](https://github.com/smithersai/hub) keeps private edits locally. Optional branch sync exchanges committed Git history with a configured remote. It can fast-forward a clean branch. Divergent changes need a decision. Sync does not publish uncommitted edits or another tab’s contents.
+- **Mac.** The [desktop app](https://github.com/smithersai/banian/tree/main/desktop) keeps private edits locally. Optional branch sync exchanges committed Git history with a configured remote. It can fast-forward a clean branch. Divergent changes need a decision. Sync does not publish uncommitted edits or another tab’s contents.
 - **Teams.** Teams can collaborate through repositories and branches they have access to. Share a reviewed change through the authorized project workflow. A shared base, an agent invite or a storage total grants no team access. The browser shows no organization-wide usage and does not mirror other people’s workspaces.
 
 ## Compare the right numbers

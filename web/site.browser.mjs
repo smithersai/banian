@@ -650,6 +650,7 @@ test("docs preserve every code example, table row, current page and mobile navig
 })
 
 const productRepo = "https://github.com/smithersai/banian"
+const desktopGuide = productRepo + "/tree/main/desktop"
 const sfsRepo = "https://github.com/smithersai/sfs"
 const benchmark = sfsRepo + "/blob/main/bench/results.md"
 
@@ -697,6 +698,7 @@ test("Banian’s star and docs link to the product while SFS retains its source 
   }
   await p.goto(origin + "/docs/storage/")
   assert.equal(await p.getByRole("link", { name: "SFS core" }).getAttribute("href"), sfsRepo)
+  assert.equal(await p.getByRole("link", { name: "desktop app" }).getAttribute("href"), desktopGuide)
   await p.goto(origin + "/docs/quickstart/")
   assert.ok((await p.locator("main").innerText()).includes("git clone " + sfsRepo + " "))
 })
@@ -719,7 +721,7 @@ test("every local link resolves, external destinations match and pages fit 200 K
   for (const href of urls) {
     const url = new URL(href)
     if (url.origin !== origin) {
-      assert.ok([productRepo, sfsRepo, benchmark, sfsRepo + "/blob/main/src/ws/agents.md",
+      assert.ok([productRepo, desktopGuide, sfsRepo, benchmark, sfsRepo + "/blob/main/src/ws/agents.md",
         "https://github.com/smithersai/hub"].includes(href), href)
     } else {
       assert.equal((await p.goto(href))?.status() ?? 200, 200)

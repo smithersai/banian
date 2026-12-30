@@ -441,6 +441,11 @@ mod tests {
         git(&["add", "--", FILE]);
         git(&["commit", "-qm", "Unicode fixture"]);
         let head = git(&["rev-parse", "HEAD"]);
+        // Unlike a browser folder import, the Mac starts from the selected commit.
+        // Keep the index distinct from both the commit and the working file.
+        fs::write(repo.join(FILE), "staged draft").unwrap();
+        git(&["add", "--", FILE]);
+        let index = git(&["ls-files", "--stage", "-z"]);
         fs::write(repo.join(FILE), DIRTY).unwrap();
         let status = git(&["status", "--porcelain", "-z"]);
 
@@ -535,6 +540,7 @@ mod tests {
         );
         assert_eq!(fs::read(repo.join(FILE)).unwrap(), DIRTY.as_bytes());
         assert_eq!(git(&["rev-parse", "HEAD"]), head);
+        assert_eq!(git(&["ls-files", "--stage", "-z"]), index);
         assert_eq!(git(&["status", "--porcelain", "-z"]), status);
     }
 }
