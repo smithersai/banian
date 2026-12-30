@@ -17,7 +17,7 @@ In the quickstart version of `sfs`, every branch is a folder at `~/s/<project>/<
 
 | You do | What happens |
 | --- | --- |
-| `mkdir ~/s/app/fix-login` | Makes a branch from the newest `main` of `origin`. Fails with `File exists` if the branch exists |
+| `mkdir ~/s/app/fix-login` | Makes a branch from the latest known `main`. Fails with `File exists` if the branch exists |
 | `cd ~/s/app/fix-login` | Opens a branch that exists here or on `origin` |
 | `mkdir -p ~/s/app/fix-login` | Opens the branch, or makes it |
 | `ls ~/s/app` | Lists the project's branches |
@@ -36,7 +36,9 @@ Go to another branch with `cd`, not `git switch`. Switching changes the branch b
 
 ## Removing a folder
 
-`rm -rf` on a branch folder removes the folder, not the branch. Commits stay in Git, and `cd` opens the branch again at its last commit. Edits you had not committed go to a trash for 7 days, and `sfs restore app/fix-login` brings them back. If `sfs` itself goes over its budget, it empties the trash early, oldest first.
+Before removing a branch folder, back up your work outside SFS. After a complete removal, `cd` can reopen the branch at its last commit. Files in rebuildable tool directories may be gone for good.
+
+**Missing edits?** Run `sfs` promptly. If it lists your removed folder, use the command it shows, for example `sfs restore app/fix-login`. Check your files and `git status` afterward. Staged and uncommitted edits can stay in the trash for up to seven days. When SFS exceeds its disk budget, it can clear the oldest entries early.
 
 ## Generated files
 

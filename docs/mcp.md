@@ -28,8 +28,9 @@ bun --no-env-file --no-install /absolute/path/to/grove-local.mjs
 Ask your agent to show a caption explaining how to fork a branch. You make the edit yourself.
 
 1. Choose a folder containing only a disposable `note.txt` with the text `seed`. Select **Fork branch**, enter `canopy` and select **Create branch**. Change the text to `oak`.
-2. Select **Agent connected**, then **Disconnect**. Check that `main` still shows `seed` and switch back to `canopy` for `oak`.
-3. Select **Download file** and save it in a separate folder. Open the saved file to confirm it contains `oak` before closing the tab. If the download was canceled, try again in the same tab.
+2. Select **Agent connected**, then **Disconnect**. Check that `canopy` still shows `oak`.
+3. Select **Download file** and save it in a separate folder. Open the saved file to confirm it contains `oak`. If the download was canceled, try again in the same tab.
+4. Switch to `main` and check for `seed`. Switch back to `canopy` for `oak`.
 
 On your next visit, choose the folder with the saved file to continue from `oak`. The download keeps the file contents only. To get guidance again, request a fresh port and approve the new match.
 

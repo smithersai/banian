@@ -16,7 +16,9 @@ Hooks in the `.git/hooks` folder of your checkout are not copied. A relative `co
 
 ## What leaves your machine
 
-Nothing, until you run `sfs login` with the address of a Hub. `sfs` talks only to your repository's own `origin`, with your Git credentials.
+SFS fetches from your repository’s `origin` every five minutes using your Git credentials, even without a Hub login. While offline, new branches use the latest known `main`. A Git push sends commits to the remote you choose.
+
+Optional `sfs login` enables saving commits to the Hub you specify. Earlier commits can upload in the background. Use `sfs` to check their status.
 
 ## Security
 

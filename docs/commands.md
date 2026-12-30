@@ -1,6 +1,6 @@
 # Commands
 
-Most work needs no command: `mkdir` makes a branch, `cd` opens one, `git commit` saves, and `rm -rf` puts the folder away.
+In an SFS project, `mkdir` makes a branch, `cd` opens one and `git commit` records staged changes. Use `sfs stop` to unmount without deleting work.
 
 ## Commands
 
@@ -10,7 +10,7 @@ Starts the SFS service if it is stopped. Shows the disk used, what is not commit
 
 ### `sfs add <path or URL>`
 
-Adds a repository and prints its folder. `--name` picks another folder name.
+Adds a repository and prints its folder. `--name` picks another folder name. SFS fetches from the Git remote. If asked to update the checkout’s `AGENTS.md`, press Return to decline.
 
 ```sh
 sfs add .
@@ -19,7 +19,7 @@ sfs add https://github.com/acme/app --name acme-app
 
 ### `sfs restore <project>/<branch>`
 
-Brings back uncommitted edits of a folder you removed in the last 7 days.
+Run `sfs` to list recoverable folders and use the restore command shown for yours. [Removed edits](how-it-works.md#removing-a-folder) stay in the trash for up to seven days. The disk budget can shorten that window.
 
 ### `sfs stop`
 
