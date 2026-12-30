@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "jose"
 
-// Only Grove's WorkOS Connect resource can authorize this Worker. Never derive
+// Only Banian's WorkOS Connect resource can authorize this Worker. Never derive
 // the issuer or key URL from a request, Host header or unverified claim.
 export const resource = "https://grovefs.org/mcp"
 export const issuer = "https://sprightly-hotel-61.authkit.app"
@@ -10,8 +10,8 @@ export const metadata = {
   authorization_servers: [issuer],
   bearer_methods_supported: ["header"],
   scopes_supported: ["openid", "offline_access"],
-  resource_name: "Grove",
-  resource_documentation: "https://grovefs.org/docs/mcp/"
+  resource_name: "Banian",
+  resource_documentation: "https://banian.ai/docs/mcp/"
 }
 export function challenge(invalid) {
   const url = new URL(metadataPath, resource)

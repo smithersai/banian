@@ -42,6 +42,7 @@ test("MCP negotiates supported versions, answers ping and acknowledges notificat
     const { result } = await send({ ...request("initialize", { protocolVersion: version }), id: "hello" })
     assert.equal(result.protocolVersion, version === "unknown" ? "2025-11-25" : version)
     assert.equal(result.serverInfo.name, "grove")
+    assert.equal(result.serverInfo.title, "Banian")
     assert.deepEqual(result.capabilities, { tools: {} })
   }
   assert.deepEqual((await send({ jsonrpc: "2.0", id: 2, method: "ping" })).result, {})

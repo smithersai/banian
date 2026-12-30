@@ -25,14 +25,14 @@ pub(crate) fn logo() -> Div {
     row()
         .flex_none()
         .gap(px(5.))
-        .child(icon("sprout", 28., CREAM))
+        .child(icon("tree", 28., CREAM))
         .child(
             div()
                 .font_family(SERIF)
                 .italic()
                 .text_size(px(26.))
                 .line_height(px(32.))
-                .child("Grove"),
+                .child("Banian"),
         )
 }
 
@@ -305,30 +305,30 @@ impl WelcomeArt {
 
 fn problem(message: &str) -> String {
     match message {
-        "folder_picker_failed" => "Grove couldn’t open the folder picker. Try choosing a folder again.",
+        "folder_picker_failed" => "Banian couldn’t open the folder picker. Try choosing a folder again.",
         "folder_path_invalid" => "Choose a repository with a UTF-8 path.",
         "preview_failed" => "The file preview could not be loaded. Try again.",
-        "storage_unavailable" => "Grove encountered a local database error. Try again in a moment.",
+        "storage_unavailable" => "Banian encountered a local database error. Try again in a moment.",
         "storage_full" => "The disk or local database is full. Check free space and database limits.",
-        "storage_read_only" => "The local database is read-only. Check write access to the Grove data folder.",
-        "storage_open_failed" => "Grove couldn’t open its local database. Check that the data folder is accessible.",
-        "storage_io" => "Grove couldn’t read or write local data. Check the drive’s connection and health.",
+        "storage_read_only" => "The local database is read-only. Check write access to the Banian data folder.",
+        "storage_open_failed" => "Banian couldn’t open its local database. Check that the data folder is accessible.",
+        "storage_io" => "Banian couldn’t read or write local data. Check the drive’s connection and health.",
         "corrupt_object" => "Some stored content appears damaged. Check it against a trusted copy.",
         "busy" => "The workspace is busy or Git timed out. Wait a moment and try again.",
-        "home_must_be_private" => "The Grove data folder must belong to you and be private. Check its owner and permissions.",
-        "invalid_home" => "Grove can’t use its data folder. Check the folder location and permissions.",
+        "home_must_be_private" => "The Banian data folder must belong to you and be private. Check its owner and permissions.",
+        "invalid_home" => "Banian can’t use its data folder. Check the folder location and permissions.",
         "FileNotFound" => "A required file or folder may have moved. Check its location.",
         "project_not_found" => "This folder isn’t an existing Git root. Choose the repository’s top-level Git folder.",
         "draft_blocked" => "Navigation is blocked to protect your unsaved draft. Save or submit it before leaving.",
         "action_pending" => "Wait for the current action to finish, then try again.",
         "AccessDenied" => "Access was denied. Check your file and folder permissions.",
-        "invalid_repo" | "not_a_repository" | "not_a_git_repository" | "not_repo" => "Grove couldn’t find a Git repository here. Choose the root folder of an existing Git repository.",
+        "invalid_repo" | "not_a_repository" | "not_a_git_repository" | "not_repo" => "Banian couldn’t find a Git repository here. Choose the root folder of an existing Git repository.",
         "not_worktree" => "There’s no Git working tree here. Choose a checked-out repository.",
         "not_git_root" => "This folder isn’t the Git root. Choose the repository’s top-level folder.",
         "git_failed" => "Git couldn’t complete the operation. Check the repository’s status and try again.",
         "object_not_found" => "A repository object is missing. Check the selected revision and restore missing content from a trusted copy.",
         "object_too_large" => "The edit or preview is too large. Keep edit text within 1 MiB or open large files in an external viewer.",
-        "push_too_large" => "These edits exceed Grove’s size limit. Keep a private copy before trying a smaller edit.",
+        "push_too_large" => "These edits exceed Banian’s size limit. Keep a private copy before trying a smaller edit.",
         "edits_stale" => "Saved edits are out of date. Compare them with the current files before continuing.",
         "stale_version" => "The workspace changed. Check the latest version before trying again.",
         "stale_head" => "The checked-out revision changed. Review the current version before saving.",
@@ -336,8 +336,8 @@ fn problem(message: &str) -> String {
         "not_text" => "This file cannot be opened as text. Use a viewer for this file type.",
         "invalid_issue" => "Give the issue a title and try again.",
         "Choose a repository with a UTF-8 path." | "The workspace closed. Open the repository again." => message,
-        "Grove could not allocate a response." => "Grove could not allocate a response. Check available memory and try again.",
-        _ => "Grove couldn’t complete that action. Try again in a moment.",
+        "Banian could not allocate a response." => "Banian could not allocate a response. Check available memory and try again.",
+        _ => "Banian couldn’t complete that action. Try again in a moment.",
     }.into()
 }
 
@@ -819,7 +819,7 @@ impl Grove {
                 .child(row().child(space()).child(button("keep","Keep edit","",dialog(""),false,cx))
                     .child(button("discard","Discard edit","",json!({"action":"discard","path":state.path}),false,cx).text_color(rgb(DANGER))))),
             _ if name.starts_with("run-") => {width = 680.; ("Run details",self.run_details(name,cx))}
-            _ => ("Workspace",note("This dialog is unavailable in this version of Grove.")),
+            _ => ("Workspace",note("This dialog is unavailable in this version of Banian.")),
         };
         let modal = panel()
             .when(name == "storage", |e| {
@@ -895,7 +895,7 @@ impl Render for Grove {
         let mut root = col()
             .id("grove")
             .role(Role::Application)
-            .aria_label("Grove")
+            .aria_label("Banian")
             .track_focus(&self.focus)
             .size_full()
             .relative()

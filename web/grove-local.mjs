@@ -1,4 +1,4 @@
-// Grove local MCP server. Run with Bun over stdio, one process per agent.
+// Banian local MCP server. Run with Bun over stdio, one process per agent.
 // No imports, file tools, network clients, persistent state or background discovery.
 // The code identifies this process to the user. It is never accepted as authorization.
 const chapters = ["water", "bank", "ferns", "seeds", "forest"]
@@ -16,7 +16,10 @@ const tools = [
   tool("clear_subtitle", "Dismiss the caption."),
   tool("disconnect_grove", "Close this local connection or invitation.")
 ]
-const origins = new Set(["https://grovefs.org", "https://www.grovefs.org", "https://trees.smithers.sh"])
+const origins = new Set([
+  "https://banian.ai", "https://www.banian.ai",
+  "https://grovefs.org", "https://www.grovefs.org", "https://trees.smithers.sh"
+])
 let current
 
 function stop(link = current) {
@@ -119,8 +122,8 @@ function receive(line) {
   const reply = result => ({ jsonrpc: "2.0", id, result })
   if (method === "initialize") return reply({
     protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
-    capabilities: { tools: {} }, serverInfo: { name: "grove-local", version: "1.0.0" },
-    instructions: "On request call start_local_pairing. Show the port and code, let the user approve in Grove, then check get_grove_state. This grants only section status, navigation and captions. Never request a token, access files, run repo commands or send project data for pairing."
+    capabilities: { tools: {} }, serverInfo: { name: "grove-local", version: "1.1.0", title: "Banian local" },
+    instructions: "On request call start_local_pairing. Show the port and code, let the user approve in Banian, then check get_grove_state. This grants only section status, navigation and captions. Never request a token, access files, run repo commands or send project data for pairing."
   })
   if (method === "ping") return reply({})
   if (method === "tools/list") return reply({ tools })

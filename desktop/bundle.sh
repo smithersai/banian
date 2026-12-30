@@ -14,24 +14,24 @@ fi
 mkdir -p target
 staging="$(mktemp -d "$PWD/target/bundle.XXXXXXXX")"
 trap 'rm -rf "$staging"' EXIT
-app="$staging/Grove.app"
-icons="$staging/Grove.iconset"
+app="$staging/Banian.app"
+icons="$staging/Banian.iconset"
 mkdir -p "$app/Contents/Helpers" "$app/Contents/MacOS" "$app/Contents/Resources" "$icons"
-cp -c "$binary" "$app/Contents/MacOS/Grove"
+cp -c "$binary" "$app/Contents/MacOS/Banian"
 install -m 755 "${GROVE_CLI:-target/core/bin/grove}" "$app/Contents/Helpers/grove"
 codesign --force --sign - "$app/Contents/Helpers/grove"
 install -m 644 Info.plist "$app/Contents/Info.plist"
 install -m 644 assets/Newsreader-OFL.txt "$app/Contents/Resources/Newsreader-OFL.txt"
 plutil -lint "$app/Contents/Info.plist"
 for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" ../web/art/apple-touch-icon.png --out "$icons/icon_${size}x${size}.png" >/dev/null
-    sips -z "$((2*size))" "$((2*size))" ../web/art/apple-touch-icon.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+    sips -z "$size" "$size" ../web/art/banian.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+    sips -z "$((2*size))" "$((2*size))" ../web/art/banian.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
-iconutil -c icns -o "$app/Contents/Resources/Grove.icns" "$icons"
+iconutil -c icns -o "$app/Contents/Resources/Banian.icns" "$icons"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-if [[ -e target/Grove.app ]]; then
-    mv target/Grove.app "$staging/previous.app"
+if [[ -e target/Banian.app ]]; then
+    mv target/Banian.app "$staging/previous.app"
 fi
-mv "$app" target/Grove.app
-echo "Built $PWD/target/Grove.app"
+mv "$app" target/Banian.app
+echo "Built $PWD/target/Banian.app"

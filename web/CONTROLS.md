@@ -1,6 +1,6 @@
-# Grove controls
+# Banian controls
 
-[Try the gallery](https://grovefs.org/components/) or build the site as described in [README.md](README.md) and open /components/ on that server. No sign-in, model, Git access, pairing or account is involved. Static assets are required on first load. All examples work in memory after load. The sample meter and file rows never read a real project. Reload to reset.
+[Try the gallery](https://banian.ai/components/) or build the site as described in [README.md](README.md) and open /components/ on that server. No sign-in, model, Git access, pairing or account is involved. Static assets are required on first load. All examples work in memory after load. The sample meter and file rows never read a real project. Reload to reset.
 
 ## Source and inventory
 

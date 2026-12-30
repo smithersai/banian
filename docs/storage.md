@@ -1,6 +1,6 @@
 # Storage and sharing
 
-Grove uses the CitC (Client in the Cloud) design. A workspace can share a snapshot with other workspaces while each person or agent edits a private view. Sharing file content gives nobody permission to read another project.
+Banian uses the CitC (Client in the Cloud) design. A workspace can share a snapshot with other workspaces while each person or agent edits a private view. Sharing file content gives nobody permission to read another project.
 
 ## What a fork does
 
@@ -25,7 +25,7 @@ Open a folder or public repository in the browser workspace. Expand **Tab files*
 
 For example, fork a 10 MB project twice. Three identical branches represent 30 MB in full copies, 10 MB used and 20 MB saved. Replace a 2 MB file on just one branch with 3 MB of new content. Now full copies total 31 MB, used is 13 MB and saved is 18 MB. The other two branches still need the old version.
 
-A local folder selection supplies file sizes and references, excluding Git metadata under `.git`. Forks reuse those references. Grove matches equal bytes as you open or edit files. Unmatched sources count separately, so savings can increase when you open another file. No background scan reads the remaining contents. A public GitHub import uses the selected tree’s blob IDs and sizes. Grove requests file bodies from GitHub for preview. Edits count their UTF-8 bytes.
+A local folder selection supplies file sizes and references, excluding Git metadata under `.git`. Forks reuse those references. Banian matches equal bytes as you open or edit files. Unmatched sources count separately, so savings can increase when you open another file. No background scan reads the remaining contents. A public GitHub import uses the selected tree’s blob IDs and sizes. Banian requests file bodies from GitHub for preview. Edits count their UTF-8 bytes.
 
 **0 B** means a known zero. A closed project has no totals. Missing sizes make totals unavailable. The summary rounds in decimal units. Expand it for exact bytes. These numbers describe the current tab’s file versions, including referenced files that have never been downloaded.
 

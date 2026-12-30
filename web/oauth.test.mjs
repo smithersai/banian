@@ -11,14 +11,15 @@ before(async () => {
   keys = createLocalJWKSet({ keys: [fixture.key] })
 })
 
-test("a client discovers exactly Grove's resource and its production WorkOS issuer", async () => {
+test("a client discovers exactly Banian's resource and its production WorkOS issuer", async () => {
   assert.equal(resource, "https://grovefs.org/mcp")
   assert.equal(issuer, "https://sprightly-hotel-61.authkit.app")
   assert.equal(metadata.resource, resource)
+  assert.equal(metadata.resource_name, "Banian")
   assert.deepEqual(metadata.authorization_servers, [issuer])
   assert.deepEqual(metadata.bearer_methods_supported, ["header"])
   assert.deepEqual(metadata.scopes_supported, ["openid", "offline_access"])
-  assert.equal(metadata.resource_documentation, "https://grovefs.org/docs/mcp/")
+  assert.equal(metadata.resource_documentation, "https://banian.ai/docs/mcp/")
   assert.equal(metadataPath, "/.well-known/oauth-protected-resource/mcp")
   for (const invalid of [false, true]) {
     const response = challenge(invalid)

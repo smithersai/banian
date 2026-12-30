@@ -13,7 +13,7 @@ async fn settle(view: &WeakEntity<Grove>, cx: &mut AsyncWindowContext) {
             .await;
         let ready = view
             .read_with(cx, |v, _| {
-                assert!(v.error.is_none(), "Grove failed: {:?}", v.error);
+                assert!(v.error.is_none(), "Banian failed: {:?}", v.error);
                 assert!(
                     v.state.pairing.is_none(),
                     "Do not record pending invitations"
@@ -26,7 +26,7 @@ async fn settle(view: &WeakEntity<Grove>, cx: &mut AsyncWindowContext) {
             return;
         }
     }
-    panic!("Timed out waiting for Grove");
+    panic!("Timed out waiting for Banian");
 }
 
 fn click(cx: &mut AsyncWindowContext, x: f32, y: f32) {
@@ -120,7 +120,7 @@ async fn exercise(view: &WeakEntity<Grove>, cx: &mut AsyncWindowContext) {
         assert_eq!(v.state.selected, v.state.issues[0].id);
     })
     .unwrap();
-    eprintln!("Grove GPUI mouse, text input, keyboard shortcuts and private save passed");
+    eprintln!("Banian GPUI mouse, text input, keyboard shortcuts and private save passed");
 }
 
 pub fn pick() -> Option<std::path::PathBuf> {
@@ -357,7 +357,7 @@ pub fn start(w: &Window, cx: &mut Context<Grove>) {
                 let start = Instant::now();
                 w.draw(cx).clear(cx);
                 eprintln!(
-                    "Grove offscreen_draw_ms={:.2}",
+                    "Banian offscreen_draw_ms={:.2}",
                     start.elapsed().as_secs_f64() * 1000.
                 );
                 w.render_to_image()

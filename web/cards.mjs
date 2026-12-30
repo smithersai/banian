@@ -1,4 +1,4 @@
-// Rebuild the standalone Grove preview and home-screen icon from local artwork.
+// Rebuild the standalone Banian preview and home-screen icon from local artwork.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
@@ -21,14 +21,16 @@ try {
       justify-items: center; align-content: center; text-align: center }
     h1 { margin: 6px 0; font: italic 360 188px/1 Newsreader; padding-right: .06em; letter-spacing: -.041em }
     p { margin: 0; width: 570px; font: 480 30px/1.32 Geist; text-wrap: balance }
-    svg { width: 68% }
-    main svg { width: 58px }
-  </style><main>${read("sprout.svg")}<h1>Grove</h1><p></p></main>`)
+    svg { width: 77% }
+    main svg { width: 86px }
+  </style><main>${read("tree.svg")}<h1>Banian</h1><p></p></main>`)
   await page.locator("p").evaluate((p, text) => { p.textContent = text }, lead)
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: join(import.meta.dirname, "art/og.png") })
-  await page.setViewportSize({ width: 180, height: 180 })
+  await page.setViewportSize({ width: 1024, height: 1024 })
   await page.locator("main").evaluate(main => main.replaceWith(main.querySelector("svg")))
+  await page.screenshot({ path: join(import.meta.dirname, "art/banian.png") })
+  await page.setViewportSize({ width: 180, height: 180 })
   await page.screenshot({ path: join(import.meta.dirname, "art/apple-touch-icon.png") })
 } finally {
   await browser.close()

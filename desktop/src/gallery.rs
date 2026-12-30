@@ -120,9 +120,7 @@ impl Grove {
         ];
         let width = f32::from(w.viewport_size().width);
         let compact = width < 950.;
-        let symbols = [
-            "sprout", "check", "edit", "branch", "copy", "folder", "chat",
-        ];
+        let symbols = ["tree", "check", "edit", "branch", "copy", "folder", "chat"];
         let mast = row()
             .flex_none()
             .h(px(64.))
@@ -134,13 +132,13 @@ impl Grove {
             .border_color(rgba(0x59795766))
             .text_color(rgb(CREAM))
             .window_control_area(WindowControlArea::Drag)
-            .child(icon("sprout", 27., ACCENT))
+            .child(icon("tree", 27., ACCENT))
             .child(
                 div()
                     .font_family(SERIF)
                     .italic()
                     .text_size(px(30.))
-                    .child("Grove"),
+                    .child("Banian"),
             )
             .child(space())
             .child(note(format!("{:02} / 07", g.page + 1)).text_color(rgb(GOLD)));

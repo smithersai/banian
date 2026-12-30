@@ -1,16 +1,16 @@
-# Grove native component library
+# Banian native component library
 
 From a local build in `desktop`, open the gallery in its own process. No project, account, agent, model, sync or network is required.
 
 ```sh
-open -n target/Grove.app --args --components
+open -n target/Banian.app --args --components
 ```
 
 For development, run `./prepare-core.sh` here, then use `cargo run --locked -- --components` from this directory. The gallery is part of the same executable as the product. Ordinary launch opens **Your workspace**. A gallery process skips project initialization and sends example actions only to an in-memory model. Closing it drops the examples. Never put private content into gallery fixtures. The sample storage breakdown is explicitly illustrative. Get real totals from an open repository.
 
 ## Walkthrough and screen inventory
 
-The [web gallery](https://grovefs.org/components/) and its [control inventory](../web/CONTROLS.md) define the shared patterns. The Mac preview groups them into seven keyboard-addressable sections. Storage is under Feedback. Navigation appears in the gallery itself and in Workspace. The public GitHub importer remains browser-only. The review and sort examples exercise component states without adding those workflows to the app.
+The [web gallery](https://banian.ai/components/) and its [control inventory](../web/CONTROLS.md) define the shared patterns. The Mac preview groups them into seven keyboard-addressable sections. Storage is under Feedback. Navigation appears in the gallery itself and in Workspace. The public GitHub importer remains browser-only. The review and sort examples exercise component states without adding those workflows to the app.
 
 Use ⌘1 through ⌘7 or select a section. Move between controls with Tab and Shift-Tab, press Return to activate a focused button and use Escape to dismiss a layer. Scroll for more examples at small sizes.
 
@@ -26,11 +26,11 @@ Use ⌘1 through ⌘7 or select a section. Move between controls with Tab and Sh
 
 ## Building a control
 
-- Start with the [web workspace](https://grovefs.org/app/) and its deployed components. Review the intended interaction and states there first. Use [the parity checklist](../AGENTS.md) for Mac. Preserve native focus, selection, system dialogs and keyboard behavior. Do not add a public Git import field to a picker that supports only local Git roots.
+- Start with the [web workspace](https://banian.ai/app/) and its deployed components. Review the intended interaction and states there first. Use [the parity checklist](../AGENTS.md) for Mac. Preserve native focus, selection, system dialogs and keyboard behavior. Do not add a public Git import field to a picker that supports only local Git roots.
 - Use the named colors, `SERIF`, `MONO`, `heading`, `strong`, `note`, `row` and `col` from the theme. Keep primary actions visually distinct. The leaf and twig are bundled illustrations. Provide a readable fallback and keep the hit region fixed. Prefer instantaneous visual feedback with no motion dependency, animation loop or flashing. Check reduced motion, contrast, focus and pointer states.
 - Pass a stable element ID, an accessible name and an explicit action to each control. Include state in the name or accessibility properties. Explain unavailable actions in text. Keep labels visible when icons or colors are absent. Express failure and recovery in words. Avoid blocking the render thread for data access.
 - Give production controls the same authorized actions as their CLI or agent equivalents where applicable. Keep OS pickers, clipboard and approval under user control. Pass `demo(key)` for gallery actions. Register transitions in [Gallery](src/gallery.rs), keep example effects in memory and add a deterministic state test. Share render functions, including validation and empty states, with production views.
 
 ## Verification
 
-Run `cargo test --locked` and `./smoke.sh` on Mac. The latter uses hidden GPUI windows, a capture build and a disposable Grove home. Verify normal launch separately from the gallery. Exercise a real checkout, compare browser and Mac at 1220 × 810 and 760 × 530, and record any platform differences. Check keyboard and pointer activation, text selection, dismissal, focus, errors, recovery and VoiceOver. For a single page in a capture build, set `GROVE_CAPTURE` to a private output PNG path and `GROVE_PAGE` to a zero-based index from 0 through 6, then run the executable with `--components`. Set `GROVE_COMPACT=1` for the smaller size. These flags are excluded from normal builds.
+Run `cargo test --locked` and `./smoke.sh` on Mac. The latter uses hidden GPUI windows, a capture build and a disposable Banian home. Verify normal launch separately from the gallery. Exercise a real checkout, compare browser and Mac at 1220 × 810 and 760 × 530, and record any platform differences. Check keyboard and pointer activation, text selection, dismissal, focus, errors, recovery and VoiceOver. For a single page in a capture build, set `GROVE_CAPTURE` to a private output PNG path and `GROVE_PAGE` to a zero-based index from 0 through 6, then run the executable with `--components`. Set `GROVE_COMPACT=1` for the smaller size. These flags are excluded from normal builds.

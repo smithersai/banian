@@ -1,6 +1,6 @@
-# Grove web workspace and site
+# Banian web workspace and site
 
-[Grove’s browser workspace](https://grovefs.org/app/) ships to users and defines the product UX and behavior. This includes the onboarding experience the Mac app should match. The [homepage](https://grovefs.org/) is a separate introduction and guided tour.
+[Banian’s browser workspace](https://banian.ai/app/) ships to users and defines the product UX and behavior. This includes the onboarding experience the Mac app should match. The [homepage](https://banian.ai/) is a separate introduction and guided tour.
 
 ## Two interfaces, web first
 
@@ -24,7 +24,7 @@ Open [the local workspace](http://127.0.0.1:8080/app/) directly. The static serv
 
 ## Public project
 
-The homepage star and documentation header lead to [smithersai/grove](https://github.com/smithersai/grove). Its README contains the first browser exercise and links to the implementations. Keep the four-byte example aligned with the browser workspace. Verify the public README and links without signing in before changing the destination. SFS installation, implementation and benchmark links belong to [smithersai/sfs](https://github.com/smithersai/sfs).
+The homepage star and documentation header lead to [smithersai/banian](https://github.com/smithersai/banian). Its README contains the first browser exercise and links to the implementations. Keep the four-byte example aligned with the browser workspace. Verify the public README and links without signing in before changing the destination. SFS installation, implementation and benchmark links belong to [smithersai/sfs](https://github.com/smithersai/sfs).
 
 ## Site files
 
@@ -34,22 +34,24 @@ The homepage star and documentation header lead to [smithersai/grove](https://gi
 | The prompt | [prompt.txt](prompt.txt) |
 | The docs | [../docs](../docs) |
 
-The numbers come from [`bench/results.md`](https://github.com/smithersai/sfs/blob/main/bench/results.md) in that repository. Change both together. The page says what Grove costs in time beside what it saves in disk. Keep it that way.
+The numbers come from [`bench/results.md`](https://github.com/smithersai/sfs/blob/main/bench/results.md) in that repository. Change both together. The page says what Banian costs in time beside what it saves in disk. Keep it that way.
 
 Only the manual quickstart installs the pinned revision in `content.mjs`. Before changing that revision, check that its `macOS workspace` workflow passed. The hosted connection prompt requests only the project’s remote MCP configuration and browser OAuth. It never contains executable code or private credentials.
 
 The docs share the [local theme](./theme) shell and typography. Screenshots go to `screenshots/`, which is not committed.
 
-[Grove](https://grovefs.org) deploys via [alchemy.run.ts](alchemy.run.ts) with
-`TREES_SITE_DOMAIN=grovefs.org`. The existing Worker also serves `www.grovefs.org`
-and legacy links on `trees.smithers.sh`. Keep the Worker and stack IDs stable.
+[Banian](https://banian.ai) deploys via [alchemy.run.ts](alchemy.run.ts) with
+`TREES_SITE_DOMAIN=banian.ai`. The same Worker serves www.banian.ai, grovefs.org, www.grovefs.org
+and trees.smithers.sh. Keep the Worker and stack IDs stable. Preserve the original
+origins for open tabs and invitations. The local helper must explicitly allow
+each production origin. Re-download it before pairing on the new site.
 
-Run `node web/cards.mjs` after changing the lead, sprout mark or forest art.
-Commit both generated PNGs in `art/`. Grove serves the link preview and home screen icon itself.
+Run `node web/cards.mjs` after changing the lead, tree mark or forest art.
+Commit the generated social card, touch icon and 1024 px Mac icon in `art/`. Banian serves the link preview and home screen icon itself.
 
 ## Testing
 
-Run the same checks as the Grove workflow from the repository root after
+Run the same checks as the Banian workflow from the repository root after
 installing the dependencies with `npm ci --ignore-scripts`. Install Chromium once per Playwright version.
 
 ```sh
@@ -106,17 +108,17 @@ appear immediately. Without JavaScript, the agent guide and chapters still work.
 
 [grove-local.mjs](grove-local.mjs) is a single reviewed file, served unchanged. Use Bun 1.4.1 and a client with stdio MCP support. Invoke it in a trusted directory. The helper has no imports, subprocesses or file APIs. The OS still grants the Bun process ordinary user privileges. Local pairing is a limited presentation channel, separate from a native file agent. Only the MCP client has the subprocess's stdio pipe. No private header, OAuth credential or file selection is needed.
 
-Only start_local_pairing binds an ephemeral port on 127.0.0.1. One request from an allowed Grove origin with the exact host, path and WebSocket subprotocol can claim that listener. Origin validation protects browser use. The trust boundary includes the local computer and agent process. The short public code lets the user compare both ends. It cannot be presented to obtain a grant. Approval is bound to that socket. A declined, expired or closed socket needs a new invitation. The server checks expiry at each action. The browser independently restricts messages to known sections and short plain captions. No storage, file, branch, repo or account context is included. A local model is needed to keep the agent's own traffic offline.
+Only start_local_pairing binds an ephemeral port on 127.0.0.1. One request from an allowed Banian origin with the exact host, path and WebSocket subprotocol can claim that listener. Origin validation protects browser use. The trust boundary includes the local computer and agent process. The short public code lets the user compare both ends. It cannot be presented to obtain a grant. Approval is bound to that socket. A declined, expired or closed socket needs a new invitation. The server checks expiry at each action. The browser independently restricts messages to known sections and short plain captions. No storage, file, branch, repo or account context is included. A local model is needed to keep the agent's own traffic offline.
 
-### Grove Cloud
+### Banian Cloud
 
-**Grove Cloud** offers the [hosted prompt](prompt.txt). The agent adds
+**Banian Cloud** offers the [hosted prompt](prompt.txt). The agent adds
 [the remote server](https://grovefs.org/mcp) to the project and opens its
 built-in browser login. See the [setup guide](../docs/mcp.md). The public
-[agent guide](https://grovefs.org/llms.txt) works without an account.
+[agent guide](https://banian.ai/llms.txt) works without an account.
 
 WorkOS Connect issues access tokens for the exact resource
-`https://grovefs.org/mcp`. In Grove production, enable Client ID Metadata
+`https://grovefs.org/mcp`. In Banian production, enable Client ID Metadata
 Documents and Dynamic Client Registration. Use that URI as the default resource
 for clients that omit the resource parameter. [oauth.mjs](oauth.mjs) serves
 protected resource metadata at the root and MCP path and verifies each request
@@ -180,14 +182,14 @@ permission and input bounds using synthetic data.
 
 ## Browser workspace
 
-After pairing, either **Enter Grove** button or the paired `enter_grove` tool opens
+After pairing, either **Enter Banian** button or the paired `enter_grove` tool opens
 `/app/`. The camera passes through the canopy. Reduced motion skips the transition.
 Use the small **Agent connected** control to manage the session. A paired guide
 can scroll to a chapter, add a temporary plain-text caption with
 `show_subtitle`, or dismiss it with `clear_subtitle`. Captions are capped at 180
 characters. Account data and file contents do not cross the pairing channel.
 
-Open [/app/](https://grovefs.org/app/) directly, or select **Open workspace
+Open [/app/](https://banian.ai/app/) directly, or select **Open workspace
 without an agent** in the connection panel. The browser workspace starts without
 a login or a paired agent. **Connect agent** is also available inside it.
 
@@ -202,7 +204,7 @@ the tab discards the workspace. **Choose a folder** opens the local picker immed
 
 ## Shared productivity controls
 
-Browse [Grove components](https://grovefs.org/components/) without an account. See [usage, tokens and inventory](CONTROLS.md). After building the site, the same server as /app/ also serves /components/. Use the real application for workflow review. The example gallery is self-contained.
+Browse [Banian components](https://banian.ai/components/) without an account. See [usage, tokens and inventory](CONTROLS.md). After building the site, the same server as /app/ also serves /components/. Use the real application for workflow review. The example gallery is self-contained.
 
 Web-first review applies to shared productivity experiences. The homepage illustrations are web artwork. The future multiplayer 3D world is native-only. In engine research compare native hardware coverage, frame times, visual fidelity, memory, download size, tooling and integration with the native app. No browser target or in-browser switch is planned. No engine decision is recorded here.
 
@@ -219,14 +221,14 @@ For every feature, explain connectivity and data use before opt-in. Document the
 | Feature and prerequisites | What leaves the device | Offline and verification |
 | --- | --- | --- |
 | Browser shell and component gallery | Static page and asset requests on first load. Production hosting may also collect page performance metrics. | Load /app/ first. No offline cold start is promised. Run components.spec.mjs and workspace.spec.mjs. |
-| User-selected folder, edits, forks, storage meter and individual downloads | No selected files, edits, paths or totals sent by Grove | Work in the loaded tab without login or pairing. Check folder selection, failed local reads and edits offline. Save downloads before reloading. |
-| Optional public GitHub import | Anonymous owner, repository, tree and selected blob requests directly to GitHub. No edits or Grove credential. | Network needed for new reads. Mock access denial, throttling, missing sizes and recovery in workspace.spec.mjs. |
-| This computer | After downloading the helper, the only Grove pairing traffic is between the same machine's tab and stdio helper. No model is bundled. | Requires a trusted desktop, Bun, a local MCP client and browser loopback permission. Test with local.spec.mjs. No cloud fallback. |
-| Grove Cloud pairing | Grove handles hosted invitations, OAuth, tab state and guide actions. Repo estimate labels and sizes require separate permission. | Needs the relay and sign-in. The open workspace remains usable when disconnected. Run pairing.browser.mjs and pairing.spec.mjs with local credentials. |
+| User-selected folder, edits, forks, storage meter and individual downloads | No selected files, edits, paths or totals sent by Banian | Work in the loaded tab without login or pairing. Check folder selection, failed local reads and edits offline. Save downloads before reloading. |
+| Optional public GitHub import | Anonymous owner, repository, tree and selected blob requests directly to GitHub. No edits or Banian credential. | Network needed for new reads. Mock access denial, throttling, missing sizes and recovery in workspace.spec.mjs. |
+| This computer | After downloading the helper, the only Banian pairing traffic is between the same machine's tab and stdio helper. No model is bundled. | Requires a trusted desktop, Bun, a local MCP client and browser loopback permission. Test with local.spec.mjs. No cloud fallback. |
+| Banian Cloud pairing | Banian handles hosted invitations, OAuth, tab state and guide actions. Repo estimate labels and sizes require separate permission. | Needs the relay and sign-in. The open workspace remains usable when disconnected. Run pairing.browser.mjs and pairing.spec.mjs with local credentials. |
 | Agent or model provider | An external provider may receive conversation and tool context under the client's settings. | Choose a fully local agent and model for offline inference. Pairing tests use a local client without a model. |
 | Remote Git, collaboration and sync | Optional network operations use the selected remote or authorized service. The browser preview has no branch publishing or team sync. | Local forks never require a remote. Verify isolation and the absence of uploads with disposable fixtures. See [Storage](../docs/storage.md) for other clients. |
 
-Use the built [helper](grove-local.mjs) with a supported desktop browser at a production HTTPS origin. This version accepts grovefs.org, www.grovefs.org and trees.smithers.sh. The plain HTTP development server is for workspace work. The local MCP tests serve the build at the exact HTTPS origin inside an isolated browser context. Do not relax the origin check for testing. Run from the repo root with Bun on PATH.
+Use the built [helper](grove-local.mjs) with a supported desktop browser at a production HTTPS origin. This version accepts banian.ai, www.banian.ai, grovefs.org, www.grovefs.org and trees.smithers.sh. The plain HTTP development server is for workspace work. The local MCP tests serve the build at the exact HTTPS origin inside an isolated browser context. Do not relax the origin check for testing. Run from the repo root with Bun on PATH.
 
 ```sh
 node web/build.mjs

@@ -147,7 +147,7 @@ fn dispatch(request: &Value) -> Result<Option<Workspace>, String> {
     // transfers a single NUL-terminated allocation, or null on allocation failure.
     let raw = unsafe { grove_dispatch(payload.as_ptr()) };
     if raw.is_null() {
-        return Err("Grove could not allocate a response.".into());
+        return Err("Banian could not allocate a response.".into());
     }
     // SAFETY: deserialize into owned Rust data and free on both decode paths.
     let decoded = unsafe { serde_json::from_slice::<Envelope>(CStr::from_ptr(raw).to_bytes()) };

@@ -1,4 +1,4 @@
-# Working on Grove
+# Working on Banian
 
 Read [the product contract](../AGENTS.md), [Mac instructions](README.md) and the [build guide](../DEVELOPMENT.md). Apply these rules to the app, CLI, Zig core, HTTP and MCP, even when editing files outside this folder.
 
@@ -6,7 +6,7 @@ Read [the product contract](../AGENTS.md), [Mac instructions](README.md) and the
 
 The browser app is a shipping product and the official reference for layout, copy, controls, interactions, flows and states. Design, deploy and validate the web behavior first. The direction is standard TypeScript. Inspect the actual shipped JS and `.mjs` too. The native implementation is independent Rust/GPUI over the embedded Zig core. Optimize native rendering, input, OS integration and startup. Do not plan on GPUI via Wasm for the web or describe the two products as already equivalent.
 
-* Start at [Your workspace](https://grovefs.org/app/), distinct from the marketing page. Review the deployed experience first. Keep a reference screenshot and replay the same task at comparable desktop and compact sizes on Mac. Check focus, keyboard, pointer, motion preferences, loading, error and recovery states. Compare what happens after actions as well as pixels. Record each justified platform difference. Port product changes without unrelated redesigns.
+* Start at [Your workspace](https://banian.ai/app/), distinct from the marketing page. Review the deployed experience first. Keep a reference screenshot and replay the same task at comparable desktop and compact sizes on Mac. Check focus, keyboard, pointer, motion preferences, loading, error and recovery states. Compare what happens after actions as well as pixels. Record each justified platform difference. Port product changes without unrelated redesigns.
 * For first run, launch without arguments. Verify the bundled forest, dark center, cream italic heading, clear immediate open action, draggable title bar and readable privacy text at 1220 × 810 and 760 × 530. Check cancel, keyboard open, folder selection, offline use and reopen with a private test home. Never disturb an existing user session. The Mac opens a Git root and persists local edits. The browser offers tab-scoped files and remote options. Do not advertise unimplemented actions.
 * For storage, replay the [same independent-copy example](https://github.com/smithersai/hub/blob/main/grove/README.md#storage-used-and-saved). Check the persistent summary, detail, keyboard access and agent state on every tab. Inspect empty, unknown, stale, real zero and repeated content. Verify a branch movement, edit, revert and second home. No sample numbers, cross-team totals, claims about physical storage or network fallback to fill missing data.
 
@@ -14,7 +14,7 @@ Web-first design and parity apply to shared productivity features. The planned m
 
 ## Decide locality for every feature
 
-Before implementing, document the feature's mode, prerequisites, data crossing the device boundary, offline behavior and verification in the [feature matrix](https://github.com/smithersai/hub/blob/main/grove/README.md#local-first-acceptance-criteria). Default to operation on this machine whenever possible, without login, Grove account, relay, cloud sync or hosted service. Do not put optional remote initialization on a local path. State what really needs networking, which service receives what, whether Grove Cloud itself is needed and why. Make that clear before opt-in. Test disconnected success and remote failure independently.
+Before implementing, document the feature's mode, prerequisites, data crossing the device boundary, offline behavior and verification in the [feature matrix](https://github.com/smithersai/hub/blob/main/grove/README.md#local-first-acceptance-criteria). Default to operation on this machine whenever possible, without login, Banian account, relay, cloud sync or hosted service. Do not put optional remote initialization on a local path. State what really needs networking, which service receives what, whether Banian Cloud itself is needed and why. Make that clear before opt-in. Test disconnected success and remote failure independently.
 
 Pairing with an agent on the same device must have a local path. Native uses explicit approval and a per-project capability. Keep it independent of the model provider, Git hosting and sync. A model client may send context off-device. Do not call it offline without verifying that configuration. Browser-local pairing lives in [web](../web/AGENTS.md). Check what is actually deployed before claiming it works. Remote pairing or cloud collaboration is a separate opt-in, never a prerequisite. Do not implement the browser bridge in Hub as a side effect.
 

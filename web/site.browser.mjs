@@ -68,8 +68,8 @@ async function open(t, { freezeTime, ...options } = {}, path = "/") {
   return p
 }
 
-test("every Grove page previews its own address and Grove artwork", async () => {
-  const image = "https://grovefs.org/og.png"
+test("every Banian page previews its own address and Banian artwork", async () => {
+  const image = "https://banian.ai/og.png"
   const response = await fetch(origin + new URL(image).pathname)
   assert.equal(response.status, 200)
   assert.equal(response.headers.get("content-type"), "image/png")
@@ -77,10 +77,10 @@ test("every Grove page previews its own address and Grove artwork", async () => 
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), source)
   for (const [path, html] of files) {
     if (!path.endsWith("/")) continue
-    const url = "https://grovefs.org" + path
-    assert.doesNotMatch(html, /Smithers Trees/i)
-    assert.match(html, /<title>[^<]*Grove/)
-    assert.match(html, /property="og:image:alt" content="Grove /)
+    const url = "https://banian.ai" + path
+    assert.doesNotMatch(html, /Smithers Trees|<title>[^<]*Grove/i)
+    assert.match(html, /<title>[^<]*Banian/)
+    assert.match(html, /property="og:image:alt" content="Banian /)
     assert.ok(html.includes(`<link rel="canonical" href="${url}">`), path)
     assert.ok(html.includes(`<meta property="og:url" content="${url}">`), path)
     assert.ok(html.includes(`<meta property="og:image" content="${image}">`), path)
@@ -92,7 +92,7 @@ test("every Grove page previews its own address and Grove artwork", async () => 
 test("the painted walkthrough includes both modes, the comparison and the agent guide without JavaScript", async t => {
   for (const javaScriptEnabled of [true, false]) {
     const p = await open(t, { javaScriptEnabled, viewport: { width: 1440, height: 900 } })
-    assert.equal(await p.locator("h1").textContent(), "Grove")
+    assert.equal(await p.locator("h1").textContent(), "Banian")
     assert.match(await p.locator(".pitch .lead").textContent(), /filesystem without copying the filesystem/)
     assert.deepEqual(await p.locator(".chapter a[href^='/docs/']").evaluateAll(nodes => nodes.map(n => n.pathname)), ["/docs/worktrees/", "/docs/quickstart/"])
     assert.match(files.get("/llms.txt").toString(), /create_grove_session/)
@@ -278,7 +278,7 @@ test("reduced motion and chapters work on a phone", async t => {
   await p.locator("[data-hosted]").click()
   await p.locator('[data-client="codex"]').tap()
   await p.locator("#prompt").waitFor()
-  assert.match(await p.evaluate(() => getSelection().toString()), /Open https:\/\/grovefs.org/)
+  assert.match(await p.evaluate(() => getSelection().toString()), /Open https:\/\/banian\.ai/)
 })
 
 test("the page promises nothing that is not there", async t => {
@@ -288,7 +288,7 @@ test("the page promises nothing that is not there", async t => {
   // Installation belongs only in the separate, versioned manual guide.
   assert.match(commit, /^[0-9a-f]{40}$/)
   assert.doesNotMatch(prompt, /git clone|checkout|zig build|brew |mcp add/)
-  assert.match(prompt, /Add the Grove MCP server to this project/)
+  assert.match(prompt, /Add the Banian MCP server to this project/)
   assert.ok(read("../docs/quickstart.md").includes("checkout " + commit))
 })
 
@@ -318,7 +318,7 @@ test("pairing closes the picker once and leaves session controls available", asy
   socket.send("approved")
   await p.getByText("Approved. Waiting for agent…").waitFor()
   socket.send("connected")
-  await toggle.getByText("Enter Grove").waitFor()
+  await toggle.getByText("Enter Banian").waitFor()
   assert.ok(await p.locator("#connect").isHidden())
   await p.locator("#agent-controls").click()
   assert.ok(await p.locator("#prompt").isHidden())
@@ -358,7 +358,7 @@ test("a paired estimate updates the fern chart and branches, then clears on disc
   })
   await p.locator(".pitch [data-connect]").click()
   await p.locator("[data-hosted]").click()
-  await p.locator(".pitch").getByText("Enter Grove").waitFor()
+  await p.locator(".pitch").getByText("Enter Banian").waitFor()
   const send = (branches, fullBytes, sharedBytes) => socket.send(JSON.stringify({
     estimate: { branches, fullBytes, sharedBytes }
   }))
@@ -389,7 +389,7 @@ test("a paired estimate updates the fern chart and branches, then clears on disc
   assert.deepEqual(await p.locator("#bank .branch-name").allTextContents(), ["fix-login", "add-tests"])
 })
 
-test("entering Grove by button and agent supports captions and reduced motion", async t => {
+test("entering Banian by button and agent supports captions and reduced motion", async t => {
   const p = await open(t, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })
   await p.route(origin + "/api/sessions", route => route.fulfill({ json: {
     sessionId: "entrance", browserToken: "browser", invite: "a".repeat(32) + "-" + "b".repeat(12), expiresAt: Date.now() + 60000
@@ -401,7 +401,7 @@ test("entering Grove by button and agent supports captions and reduced motion", 
   })
   await p.locator(".pitch [data-connect]").click()
   await p.locator("[data-hosted]").click()
-  await p.locator(".pitch").getByText("Enter Grove").click()
+  await p.locator(".pitch").getByText("Enter Banian").click()
   await p.locator("#grove-space").waitFor()
   assert.equal(await p.locator("#connect").isHidden(), true)
   assert.equal(await p.locator("#passage").isHidden(), true)
@@ -431,12 +431,12 @@ test("direct entry opens the workspace without loading a login flow", async t =>
   t.after(() => p.close())
   p.setDefaultTimeout(4500)
   p.on("pageerror", e => failures.push(e.message))
-  const app = "https://grovefs.org/app/"
+  const app = "https://banian.ai/app/"
   const html = readFileSync(join(dir, "dist/app/index.html"))
   let authLoads = 0
   await p.route("**/*", route => {
     const url = new URL(route.request().url())
-    if (url.origin !== "https://grovefs.org") return route.abort()
+    if (url.origin !== "https://banian.ai") return route.abort()
     if (url.pathname === "/app/") return route.fulfill({ contentType: "text/html", body: html })
     if (url.pathname.includes("/authkit-")) {
       authLoads++
@@ -508,7 +508,7 @@ test("both entry points offer the guide when live pairing is unavailable", async
   await p.getByText("Live pairing unavailable").waitFor()
   await p.getByRole("button", { name: "Claude Code" }).press("Enter")
   const publicPrompt = await p.evaluate(() => window.copied)
-  assert.match(publicPrompt, /grovefs.org\/llms.txt/)
+  assert.match(publicPrompt, /banian\.ai\/llms\.txt/)
   assert.doesNotMatch(publicPrompt, /Authorization|TOKEN/)
   await p.keyboard.press("Escape")
   await p.evaluate(() => window.copied = "")
@@ -553,7 +553,7 @@ test("hover keeps both Connect agent faces stable while their decorations move",
   }
 })
 
-test("every page has the Grove name and icon, and code shows every character", async t => {
+test("every page has the Banian name and icon, and code shows every character", async t => {
   const p = await open(t)
   for (const path of [...files.keys()].filter(path => path.endsWith("/"))) {
     await p.goto(origin + path)
@@ -561,7 +561,7 @@ test("every page has the Grove name and icon, and code shows every character", a
       assert.equal(await p.locator(`meta[name=theme-color][media*=${scheme}]`).getAttribute("content"), paperTokens[scheme].paper, path)
     }
     assert.equal(await p.locator("link[rel=apple-touch-icon]").getAttribute("href"), "/apple-touch-icon.png", path)
-    assert.equal(await p.locator("header .logo").innerText(), "Grove")
+    assert.equal(await p.locator("header .logo").innerText(), "Banian")
     assert.equal(await p.locator("header .logo svg.product-symbol").count(), 1)
     assert.doesNotMatch(await p.locator("header").innerText(), /smithers/i)
     // Geist Mono joins -- and // unless ligatures are off or letters are spaced.
@@ -592,11 +592,11 @@ test("docs preserve every code example, table row, current page and mobile navig
   assert.match(await p.locator(":target").innerText(), /^sfs add/)
 })
 
-const productRepo = "https://github.com/smithersai/grove"
+const productRepo = "https://github.com/smithersai/banian"
 const sfsRepo = "https://github.com/smithersai/sfs"
 const benchmark = sfsRepo + "/blob/main/bench/results.md"
 
-test("Grove’s star and docs link to the product while SFS retains its source and benchmark links", async t => {
+test("Banian’s star and docs link to the product while SFS retains its source and benchmark links", async t => {
   const p = await open(t)
   for (const width of [390, 1280]) {
     await p.setViewportSize({ width, height: 780 })

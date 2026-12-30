@@ -22,8 +22,8 @@ export const deployment = Effect.gen(function*() {
   return {
     name,
     // Keep existing links and deployments using the original hostname working.
-    domain: domain === "grovefs.org" || domain === "trees.smithers.sh"
-      ? { name: "grovefs.org", aliases: ["www.grovefs.org", "trees.smithers.sh"] }
+    domain: domain === "banian.ai" || domain === "grovefs.org" || domain === "trees.smithers.sh"
+      ? { name: "banian.ai", aliases: ["www.banian.ai", "grovefs.org", "www.grovefs.org", "trees.smithers.sh"] }
       : domain,
     main: "worker.mjs",
     env: {

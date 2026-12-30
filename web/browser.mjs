@@ -23,7 +23,7 @@ export function mount(root) {
   const githubLabel = el("label", "Public GitHub repository")
   repo.id = githubLabel.htmlFor = "github-repo"
   advanced.append(githubLabel, form,
-    el("p", "Grove requests the file list and selected files directly from GitHub."))
+    el("p", "Banian requests the file list and selected files directly from GitHub."))
   home.append(welcome, button("Choose a folder", () => local.click(), "choose-folder", { variant: "primary" }), local, advanced, notice)
   root.replaceChildren(home)
 
@@ -76,7 +76,7 @@ export function mount(root) {
       workspace(name, branch, files, true)
     } catch (error) {
       if (!request.signal.aborted) notice.textContent = error instanceof WorkspaceError ? error.message :
-        "Grove couldn’t read the repository details. Retry the import or choose a local folder."
+        "Banian couldn’t read the repository details. Retry the import or choose a local folder."
     } finally {
       pendingRepo = null
       open.disabled = false
@@ -195,8 +195,8 @@ export function mount(root) {
         bytes = await file.arrayBuffer(request.signal)
       } catch (error) {
         const message = error instanceof WorkspaceError ? error.message : git
-          ? "Grove couldn’t read the file data. Try again. Your edits remain in this tab."
-          : "Grove couldn’t read this local file. Check that it’s still available and readable, then try again. Your edits remain in this tab."
+          ? "Banian couldn’t read the file data. Try again. Your edits remain in this tab."
+          : "Banian couldn’t read this local file. Check that it’s still available and readable, then try again. Your edits remain in this tab."
         return issue(message, true)
       }
       if (index !== reading) return

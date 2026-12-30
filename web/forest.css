@@ -80,10 +80,11 @@
 .trees .pitch h1 span { display: inline-block; transform-origin: 30% 87% }
 @media (prefers-reduced-motion: no-preference) {
   .pitch h1 span { animation: unfold .78s cubic-bezier(.22,.72,.22,1.08) backwards }
-  .pitch h1 span:nth-child(2) { animation-delay: .09s }
-  .pitch h1 span:nth-child(3) { animation-delay: .18s }
-  .pitch h1 span:nth-child(4) { animation-delay: .27s }
-  .pitch h1 span:nth-child(5) { animation-delay: .36s }
+  .pitch h1 span:nth-child(2) { animation-delay: .07s }
+  .pitch h1 span:nth-child(3) { animation-delay: .14s }
+  .pitch h1 span:nth-child(4) { animation-delay: .21s }
+  .pitch h1 span:nth-child(5) { animation-delay: .28s }
+  .pitch h1 span:nth-child(6) { animation-delay: .35s }
   .pitch .lead { animation: emerge .75s 1.14s cubic-bezier(.18,.73,.2,1) backwards }
   .pitch .local-actions { animation: unfurl .95s 2.32s cubic-bezier(.2,.75,.22,1.06) backwards }
   .pitch .twig { animation: sprout .7s 2.62s cubic-bezier(.2,.72,.24,1.2) backwards }
@@ -166,7 +167,7 @@
 
 @media (max-aspect-ratio: 4/5) {
   .panorama .canopy { object-fit: fill }
-  .trees .pitch h1 { font-size: min(31vw, 19svh) }
+  .trees .pitch h1 { font-size: min(27vw, 18svh) }
   .trees .pitch .lead { max-width: 21em }
   .trees .pitch { padding: 13svh 20px 10svh }
 }
@@ -218,7 +219,7 @@
   .trees header .logo b { font-size: 16px }
 }
 @media (max-height: 640px) and (max-aspect-ratio: 4/5) {
-  .trees .pitch h1 { font-size: 17svh }
+  .trees .pitch h1 { font-size: min(27vw, 17svh) }
   .trees .pitch .lead { font-size: 16px }
   .trees .pitch { padding: 72px 14px }
   .home.trees .local-actions { margin-top: 16px }

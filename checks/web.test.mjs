@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 
 const read = file => readFileSync(file, "utf8")
 
-test("the Grove site takes its toolbar colors, icon and palette from its local theme", () => {
+test("the Banian site takes its toolbar colors, icon and palette from its local theme", () => {
   assert.match(read("web/build.mjs"), /^\$\{deviceHead\}$/m)
   assert.doesNotMatch(read("web/fs.css"), /#[\da-f]{3,8}\b(?=[;\s)])/i)
 })
@@ -29,7 +29,7 @@ function verifyWrapper(script) {
     'python3 -I "$site/compare.test.py"',
     'node --test --test-concurrency=1 "$site"/*.browser.mjs',
     'GROVE_LIVE=0 node_modules/.bin/playwright test --config "$site/playwright.config.mjs"'
-  ], "review the Grove check script before counting the suites it launches")
+  ], "review the Banian check script before counting the suites it launches")
 }
 
 test("the web gate runs every suite and retains full coverage thresholds", () => {
@@ -42,7 +42,7 @@ test("the web gate runs every suite and retains full coverage thresholds", () =>
     script.replace("branches=100", "branches=99"),
     script.replace("playwright test", "playwright test --list"),
     script.replace("node --test", "exit 0\nnode --test")
-  ]) assert.throws(() => verifyWrapper(changed), /review the Grove check script/)
+  ]) assert.throws(() => verifyWrapper(changed), /review the Banian check script/)
 })
 
 test("Playwright collects every workspace, agent and gallery spec", () => {

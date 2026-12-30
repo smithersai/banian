@@ -5,14 +5,14 @@ import { json, mcp, validChapter } from "./agent.mjs"
 const random = () => crypto.randomUUID().replaceAll("-", "")
 const invite = id => id + "-" + random().slice(0, 12)
 const pairingLifetime = 3 * 60 * 1000
-const denied = () => json({ error: "Invalid or expired Grove session" }, 401)
+const denied = () => json({ error: "Invalid or expired Banian session" }, 401)
 const bearer = request => request.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1]
 const proposal = (agentKey, expiresAt) => ({
   agentKey, code: random().slice(0, 8).toUpperCase(), until: Math.min(expiresAt, Date.now() + pairingLifetime)
 })
 const approval = (tab, { code, until }) => ({
   tab, code, until, paired: false,
-  next: "Show the code. Ask the user to approve a match in Grove within three minutes. Check get_grove_state with this tab."
+  next: "Show the code. Ask the user to approve a match in Banian within three minutes. Check get_grove_state with this tab."
 })
 const inactive = () => ({ error: "No approval for this tab. Ask for a fresh invitation." })
 function matches(expected, received) {
@@ -44,7 +44,7 @@ export class GroveSession extends DurableObject {
     const session = store.get("session")
     if (!session || Date.now() >= session.expiresAt || session.invite !== invitation || session.agentKey) return inactive()
     const socket = this.ctx.getWebSockets().find(ws => ws.readyState === 1)
-    if (!socket) return { error: "Open the Grove tab first." }
+    if (!socket) return { error: "Open the Banian tab first." }
     if (session.pending?.until > Date.now()) {
       if (matches(session.pending.agentKey, agentKey)) return approval(session.id, session.pending)
       return { error: "Another request is waiting for approval." }
@@ -60,7 +60,7 @@ export class GroveSession extends DurableObject {
     const session = store.get("session")
     if (!session || Date.now() >= session.expiresAt) return inactive()
     if (session.pending?.until > Date.now() && matches(session.pending.agentKey, agentKey)) {
-      return { paired: false, pending: true, next: "Wait for the user to approve the matching code in Grove." }
+      return { paired: false, pending: true, next: "Wait for the user to approve the matching code in Banian." }
     }
     if (!matches(session.agentKey, agentKey)) return inactive()
     const socket = this.ctx.getWebSockets().find(ws => ws.readyState === 1)
@@ -72,7 +72,7 @@ export class GroveSession extends DurableObject {
     if (name === "get_grove_state") {
       return { paired: true, browserConnected: !!socket, chapter: socket?.deserializeAttachment() ?? null }
     }
-    if (!socket) return { error: "Open the paired Grove tab first." }
+    if (!socket) return { error: "Open the paired Banian tab first." }
     if (name === "show_repo_estimate") {
       socket.send(JSON.stringify({ estimate: args }))
       return { requested: "ferns" }
@@ -180,7 +180,10 @@ export default {
     async function create(agentKey) {
       if (!(await env.SESSION_LIMIT.limit({ key })).success) return { error: "Too many sessions. Try again shortly." }
       const id = random()
-      return stub(id).create(id, origin, agentKey)
+      // A new agent-created tab should open on Banian even when the agent
+      // uses the registered OAuth endpoint. Never move a browser's own tab.
+      const tabOrigin = agentKey && origin === "https://grovefs.org" ? "https://banian.ai" : origin
+      return stub(id).create(id, tabOrigin, agentKey)
     }
     if (sessionRoute) {
       const [, id, action] = sessionRoute

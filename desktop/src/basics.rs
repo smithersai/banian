@@ -3,7 +3,7 @@ use crate::{gallery::Gallery, theme::*, views::forest};
 use gpui::*;
 
 const SYMBOLS: &[&str] = &[
-    "sprout", "branch", "changes", "code", "issues", "chat", "runs", "history", "file", "folder",
+    "tree", "branch", "changes", "code", "issues", "chat", "runs", "history", "file", "folder",
     "book", "search", "copy", "check", "close", "down", "open", "edit", "agent", "device",
     "refresh", "plus", "back",
 ];
@@ -34,7 +34,7 @@ impl Grove {
                             .text_size(px(12.))
                             .text_color(rgb(GOLD))
                             .mb(px(4.))
-                            .child("GROVE UI"),
+                            .child("BANIAN UI"),
                     )
                     .child(
                         div()

@@ -88,7 +88,7 @@ function lilies() {
     <path d="M-68 273H68" stroke-width="2"/>
     <path d="M-54 261H-25" stroke-width="7" stroke-dasharray=".1 12" stroke-linecap="round"/>
     <rect x="-12" y="258" width="67" height="6" rx="3" stroke="none" fill="#e2f8ce" opacity=".8"/>`
-  return panel("lilies", "One main repo sprouts Grove file systems on your computer, in the cloud and in your browser.", `
+  return panel("lilies", "One main repo sprouts Banian file systems on your computer, in the cloud and in your browser.", `
     <defs>
       <linearGradient id="lilies-glass" x1="0" y1="0" x2=".25" y2="1">
         <stop stop-color="#519e90"/><stop offset=".56" stop-color="#0a504f"/><stop offset="1" stop-color="#092f3f"/>

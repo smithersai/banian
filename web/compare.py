@@ -2,7 +2,7 @@
 
 Compare the committed file bytes in up to three recent local branches with
 the bytes needed for one copy of each distinct Git blob. No working files,
-installs, network, checkout or writes. Only the JSON on stdout is for Grove.
+installs, network, checkout or writes. Only the JSON on stdout is for Banian.
 """
 import argparse
 import json
@@ -26,7 +26,7 @@ def recent():
                "--format=%(refname:strip=2) %(objectname)", "refs/heads")
     tips = dict(line.split(b" ", 1) for line in refs.splitlines())
     if not tips:
-        raise SystemExit("Grove needs a local branch with a commit.")
+        raise SystemExit("Banian needs a local branch with a commit.")
     order = []
     try:
         order.append(git("symbolic-ref", "--short", "-q", "HEAD").strip())

@@ -16,7 +16,7 @@ impl AssetSource for Artwork {
                     "../../web/art/forest.webp"
                 ))));
             }
-            "sprout" => return Ok(Some(Cow::Borrowed(include_bytes!("../../web/sprout.svg")))),
+            "tree" => return Ok(Some(Cow::Borrowed(include_bytes!("../../web/tree.svg")))),
             "code" => "M8 6L2 12L8 18M16 6L22 12L16 18M14 3L10 21",
             "issues" => {
                 "M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12M14 12A2 2 0 1 0 10 12A2 2 0 1 0 14 12"

@@ -4,7 +4,7 @@ import { createInterface } from "node:readline"
 import { join } from "node:path"
 import { once } from "node:events"
 
-const origin = "https://grovefs.org"
+const origin = "https://banian.ai"
 const dist = join(import.meta.dirname, "dist")
 const live = process.env.GROVE_LIVE === "1"
 const button = (page, name) => page.getByRole("button", { name, exact: true })
@@ -32,6 +32,7 @@ const test = base.extend({
     try {
       const init = await rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "local-test", version: "1" } })
       expect(init.serverInfo.name).toBe("grove-local")
+      expect(init.serverInfo.title).toBe("Banian local")
       await rpc("notifications/initialized")
       const tools = (await rpc("tools/list")).tools.map(t => t.name)
       expect(tools.sort()).toEqual(["clear_subtitle", "disconnect_grove", "enter_grove", "get_grove_state",
@@ -51,10 +52,10 @@ const test = base.extend({
   }
 })
 
-async function load(page, permission = true) {
+async function load(page, permission = true, site = origin) {
   const other = [], sockets = [], sent = []
   let loaded = false
-  if (permission) await page.context().grantPermissions(["local-network-access"], { origin })
+  if (permission) await page.context().grantPermissions(["local-network-access"], { origin: site })
   page.on("websocket", socket => {
     sockets.push(socket.url())
     socket.on("framesent", frame => sent.push(frame.payload))
@@ -62,7 +63,7 @@ async function load(page, permission = true) {
   await page.route("**/*", route => {
     const req = route.request()
     const url = new URL(req.url())
-    const asset = req.method() === "GET" && url.origin === origin &&
+    const asset = req.method() === "GET" && url.origin === site &&
       /^\/(app\/|app\/[\w-]+\.(css|mjs)|art\/[\w.-]+|fonts\/[\w.-]+|[\w-]+\.svg)$/.test(url.pathname)
     if (!asset) {
       if (!url.host.endsWith("cloudflareinsights.com") && url.pathname !== "/cdn-cgi/rum") other.push(req.resourceType())
@@ -72,7 +73,7 @@ async function load(page, permission = true) {
     // Assets needed later by the tour can only come from the local build.
     return route.fulfill({ path: join(dist, url.pathname === "/app/" ? "app/index.html" : url.pathname) })
   })
-  await page.goto(origin + "/app/")
+  await page.goto(site + "/app/")
   await expect(button(page, "Choose a folder")).toBeVisible()
   loaded = true
   return { other, sockets, sent }
@@ -87,6 +88,18 @@ async function start(page, agent) {
   await expect(code).toBeVisible()
   expect((await code.innerText()).replace(" ", "") === invitation.code).toBe(true)
   return invitation
+}
+
+for (const site of ["https://www.banian.ai", "https://grovefs.org", "https://www.grovefs.org", "https://trees.smithers.sh"]) {
+  test("existing links still allow a local comparison on " + site, async ({ page, agent }) => {
+    const { other } = await load(page, true, site)
+    await button(page, "Connect agent").click()
+    await page.locator("[data-local]").click()
+    await start(page, agent)
+    expect((await agent("get_grove_state")).paired).toBe(false)
+    await agent("disconnect_grove")
+    expect(other).toEqual([])
+  })
 }
 
 test("local stdio MCP guides only the approved tab with all external services blocked", async ({ page, context, agent }) => {

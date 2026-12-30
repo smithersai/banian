@@ -39,5 +39,5 @@ export async function startGrove() {
     const body = await response.json()
     return body.result?.structuredContent ?? body.result ?? body.error
   }
-  return { origin, issue, rpc, close: () => mf.dispose() }
+  return { origin, issue, rpc, dispatch: mf.dispatchFetch.bind(mf), close: () => mf.dispose() }
 }

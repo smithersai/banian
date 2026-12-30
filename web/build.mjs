@@ -14,11 +14,11 @@ const bark = `<svg aria-hidden="true" width="0" height="0" style="position:absol
     <feComposite in2="SourceGraphic" operator="over"/>
   </filter>
 </defs></svg>`
-const sprout = read("sprout.svg")
-const productRepo = "https://github.com/smithersai/grove"
+const tree = read("tree.svg")
+const productRepo = "https://github.com/smithersai/banian"
 const link = (h, href, text) => h.a.attr("href", href).children(text)
-const card = "https://grovefs.org/og.png"
-const cardAlt = "Grove · Give each agent a folder without copying the whole repo."
+const card = "https://banian.ai/og.png"
+const cardAlt = "Banian · Give each agent a folder without copying the whole repo."
 const here = import.meta.dirname
 const docs = join(here, "../docs")
 
@@ -37,10 +37,10 @@ function landing(h) {
 
 async function page(name, summary, view, path = "/") {
   const guide = path !== "/"
-  const html = await renderView("Grove", h => h.div.children(
+  const html = await renderView("Banian", h => h.div.children(
     h.a.class("skip").attr("href", "#main").children("Skip to content"),
     h.header.children(
-      h.a.class("logo").attr("href", "/").attr("aria-label", "Grove home").children("{{mark}}", h.b.children("Grove")),
+      h.a.class("logo").attr("href", "/").attr("aria-label", "Banian home").children("{{mark}}", h.b.children("Banian")),
       h.nav.attr("aria-label", "Resources").children(link(h, "/docs/", "Docs"),
         guide ? link(h, productRepo, "GitHub") : h.a.attr("href", productRepo).children("{{star}}", "Star on GitHub"))
     ), view(h)
@@ -49,7 +49,7 @@ async function page(name, summary, view, path = "/") {
     .map(name => name === "fonts" ? typography("/fonts") : sheet(name)).join("\n")
   const body = diagrams(icons(html
     .replaceAll("{{copy}}", () => asset("copy.svg"))
-    .replace("{{mark}}", sprout)
+    .replace("{{mark}}", tree)
     .replace("{{star}}", read("star.svg"))
     .replaceAll("{{leaf}}", read("leaf.svg"))
     .replaceAll("{{twig}}", read("twig.svg"))
@@ -62,8 +62,8 @@ async function page(name, summary, view, path = "/") {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${deviceHead}
-${guide ? "" : '<link rel="alternate" type="text/markdown" title="Grove for coding agents" href="/llms.txt"><meta name="referrer" content="no-referrer">'}
-${previewHead(name, summary, "https://grovefs.org" + path, card, cardAlt)}
+${guide ? "" : '<link rel="alternate" type="text/markdown" title="Banian for coding agents" href="/llms.txt"><meta name="referrer" content="no-referrer">'}
+${previewHead(name, summary, "https://banian.ai" + path, card, cardAlt)}
 ${fontFamilies.map(family => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${family}.woff2" crossorigin>`).join("\n")}
 <link rel="icon" href="/favicon.svg">
 ${guide ? "" : ["normal", "italic"].map(style => `<link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-${style}.woff2" crossorigin>`).join("\n")}
@@ -72,7 +72,7 @@ ${guide ? "" : read("portal.css")}</style>
 </head>
 <body class="home fs${guide ? " guide" : " trees"}">
 ${body}
-${guide ? "" : read("portal.html")}
+${guide ? "" : read("portal.html").replace("{{mark}}", tree)}
 ${guide ? "" : "<script>" + ["portal.js", "estimate.js", "connect.js", "shoal.js", "forest.js"].map(read).join("\n").replace('"GROVE_PROMPT"', JSON.stringify(prompt)) + "</script>"}
 </body>
 </html>\n`
@@ -135,7 +135,7 @@ export async function build() {
   for (const [file] of guides) {
     const source = read("../docs/" + file)
     const name = source.match(/^# (.+)/m)?.[1] ?? "Docs"
-    pages.set(route(file), await page(name + " | Grove docs", description, h => article(h, source, file, guides), route(file)))
+    pages.set(route(file), await page(name + " | Banian docs", description, h => article(h, source, file, guides), route(file)))
   }
   return pages
 }
@@ -186,7 +186,7 @@ if (import.meta.main) {
     copyFileSync(join(here, "art", file), join(out, "art", file))
   }
   for (const file of ["og.png", "apple-touch-icon.png"]) copyFileSync(join(here, "art", file), join(out, file))
-  const icon = sprout.replace('class="product-symbol" aria-hidden="true"', 'color="#fff9df"')
+  const icon = tree.replace('class="product-symbol" aria-hidden="true"', 'color="#fff9df"')
     .replace('viewBox="0 0 40 40"', 'viewBox="-5 -5 50 50"')
   writeFileSync(join(out, "favicon.svg"), icon.replace(/<path/, '<rect x="-5" y="-5" width="50" height="50" rx="12" fill="#083f37"/><path'))
 }

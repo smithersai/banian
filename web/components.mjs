@@ -56,7 +56,7 @@ const swatches = colors.map(name => {
 group("foundations", "Foundations", "Use the forest behind the scene and solid pine beneath working text. Gold marks focus. Clay accompanies written errors.",
   panel("Color tokens", line(...swatches), api("var(--grove-ink) · var(--grove-gold) · var(--grove-shoot)")),
   panel("Type & spacing", el("h2", "Your workspace"), note("Newsreader italic for titles. Geist for controls, status and instructions. Geist Mono for code and paths."),
-    api("src/grove.mjs   ·   --grove-gap 12px   ·   --grove-hit 46px")))
+    api("src/banian.mjs   ·   --grove-gap 12px   ·   --grove-hit 46px")))
 
 const repo = input("Repository", { placeholder: "owner/repository" })
 const result = el("p", null, "g-alert")
@@ -122,7 +122,7 @@ search.oninput = () => {
 search.oninput()
 group("files", "Files & tables", "Filter the sample list or select a file. Cards collect controls that belong to the same task.",
   panel("Search and file rows", search, rows, detail, api('input("Find a file", { type: "search" }) · fileRow(path, onSelect)')),
-  panel("Branch table", table("Sample branches", ["Branch", "Files", "Size"], [["main", "3", "640 B"], ["grove", "4", "768 B"]]),
+  panel("Branch table", table("Sample branches", ["Branch", "Files", "Size"], [["main", "3", "640 B"], ["canopy", "4", "768 B"]]),
     api("table(label, headings, rows)")))
 
 const meter = document.querySelector("#meter").content.firstElementChild.cloneNode(true)

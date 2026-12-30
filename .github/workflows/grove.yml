@@ -1,4 +1,4 @@
-name: Grove
+name: Banian
 on:
   push:
     branches: [main]

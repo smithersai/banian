@@ -6,6 +6,19 @@ import { chromium } from "playwright"
 import { metadata, metadataPath } from "./oauth.mjs"
 import { startGrove } from "./grove.fixture.mjs"
 
+test("agent-created tabs open on Banian while the OAuth resource stays stable", async t => {
+  const { issue, dispatch, close } = await startGrove()
+  t.after(close)
+  const response = await dispatch("https://grovefs.org/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + await issue() },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "create_grove_session", arguments: {} } })
+  })
+  assert.equal(response.status, 200)
+  const { browserUrl } = (await response.json()).result.structuredContent
+  assert.equal(new URL(browserUrl).origin, "https://banian.ai")
+})
+
 test("OAuth discovery, grant isolation, tab approval, refresh, navigation and revocation", async t => {
   const { origin, issue, rpc, close } = await startGrove()
   t.after(close)
@@ -43,7 +56,7 @@ test("OAuth discovery, grant isolation, tab approval, refresh, navigation and re
     await p.getByRole("button", { name: label, exact: true }).click()
     const text = await p.evaluate(() => window.copied)
     assert.ok(text.includes("https://grovefs.org/mcp") && text.includes("connect_grove") && text.length < 400)
-    assert.ok(text.includes("https://grovefs.org/docs/mcp/"))
+    assert.ok(text.includes("https://banian.ai/docs/mcp/"))
     assert.doesNotMatch(text, /Bearer|mcpToken|browserToken|node_repl|Authorization|```/i)
     assert.ok(text === await p.locator("#prompt").textContent())
     const invite = text.match(/[a-f0-9]{32}-[a-f0-9]{12}/)?.[0]
@@ -92,9 +105,9 @@ test("OAuth discovery, grant isolation, tab approval, refresh, navigation and re
     assert.ok((await call("enter_grove", { tab: first.tab }, foreign)).error)
   }
   async function checkDismissed(page) {
-    await page.locator(".pitch [data-connect]").getByText("Enter Grove").waitFor()
+    await page.locator(".pitch [data-connect]").getByText("Enter Banian").waitFor()
     assert.ok(await page.locator("#connect").isHidden())
-    assert.ok(await page.locator(".last [data-connect]").getByText("Enter Grove").isVisible())
+    assert.ok(await page.locator(".last [data-connect]").getByText("Enter Banian").isVisible())
   }
   await checkDismissed(p)
   assert.equal((await call("enter_grove")).code, -32602)
@@ -111,7 +124,7 @@ test("OAuth discovery, grant isolation, tab approval, refresh, navigation and re
   await p.locator("#captions").waitFor({ state: "hidden" })
   await p.locator("#back-home").click()
   await p.reload()
-  await p.locator(".pitch [data-connect]").getByText("Enter Grove").waitFor()
+  await p.locator(".pitch [data-connect]").getByText("Enter Banian").waitFor()
   await first.call("show_chapter", { chapter: "ferns" })
   await p.waitForFunction(() => Math.abs(document.querySelector("#ferns").getBoundingClientRect().top) < 2)
   assert.equal((await first.call()).chapter, "ferns")

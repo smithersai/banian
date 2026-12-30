@@ -1,4 +1,4 @@
-# How Grove works
+# How Banian works
 
 See [Storage and sharing](storage.md) for the CitC model, browser meter and team access.
 

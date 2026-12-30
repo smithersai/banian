@@ -201,7 +201,7 @@ impl Grove {
             list = list.child(blank(
                 "runs",
                 "No runs yet",
-                "Start a sandbox job with the Grove CLI or API. Results and logs will appear here.",
+                "Start a sandbox job with the grove CLI or API. Results and logs will appear here.",
             ));
         }
         for run in &self.state.runs {
@@ -320,7 +320,7 @@ impl Grove {
             .gap(px(11.))
             .child(result)
             .when(s.diff_source == "private", |e| {
-                e.child(note("Export private changes with the Grove CLI."))
+                e.child(note("Export private changes with the grove CLI."))
                     .child(div().font_family(MONO).text_size(px(12.)).child(format!(
                         "{} export --repo {}",
                         self.cli,

@@ -11,7 +11,7 @@ const chapters = [
     picture: "lilies"
   },
   {
-    scene: "bank", label: "Example · Grove (sfs) on macOS", title: "One copy on disk",
+    scene: "bank", label: "Example · Banian (sfs) on macOS", title: "One copy on disk",
     body: h => h.div.children(
       h.p.attr("aria-live", "polite").children(
         h.span.class("original").children("Identical files share space, even in ", h.code.children("node_modules"), "."),
@@ -24,7 +24,7 @@ const chapters = [
   {
     scene: "ferns", label: "Disk benchmark · Three agents", title: saved + "% less disk",
     body: h => h.div.class("measurement").children(
-      h.p.children(proof.note, " Grove used ", gb(shared.megabytes), " and saved ",
+      h.p.children(proof.note, " Banian used ", gb(shared.megabytes), " and saved ",
         gb(native.megabytes - shared.megabytes), ". ", h.strong.children(proof.cost)),
       h.a.class("learn").attr("href", proof.source[1]).children(proof.source[0], " →")),
     picture: "fronds"
@@ -39,7 +39,7 @@ const chapters = [
   {
     scene: "forest", label: "Try it on your repo", title: "Room to branch out",
     body: (h, connectButton) => h.div.class("last").children(
-      h.p.children("Connect your agent or ask it to open grovefs.org."),
+      h.p.children("Connect your agent or ask it to open banian.ai."),
       h.div.class("local-actions").children(connectButton(h)),
       h.div.class("start-links").children(
         h.a.attr("href", "/llms.txt").children("Agent guide ↗"),
@@ -96,7 +96,7 @@ export function cover(h, connectButton, lead) {
         h.canvas.class("growth")),
       h.canvas.class("wind")),
     h.div.class("pitch").children(
-      h.h1.attr("aria-label", "Grove").children(...[..."Grove"].map(letter => h.span.children(letter))),
+      h.h1.attr("aria-label", "Banian").children(...[..."Banian"].map(letter => h.span.children(letter))),
       h.p.class("lead").children(lead),
       h.div.class("local-actions").children(connectButton(h))
     ),
@@ -105,7 +105,7 @@ export function cover(h, connectButton, lead) {
 }
 
 export function story(h, connectButton) {
-  return h.section.class("story").attr("id", "product").attr("aria-label", "How Grove works").children(
+  return h.section.class("story").attr("id", "product").attr("aria-label", "How Banian works").children(
     h.div.class("plates").attr("aria-hidden", "true").children(
       ...chapters.map(({ scene }) => h.img.attr("alt", "").attr("loading", "lazy")
         .attr("src", "/art/" + scene + ".webp")),
@@ -139,22 +139,22 @@ export function connectPanel(h) {
       h.p.class("connection-status").attr("role", "status").children("Connect to this tab"),
       h.div.class("routes choices").children(
         button().attr("data-local", "").children(h.span.children("This computer",
-          h.small.children("Use a local helper with Bun. No Grove account or relay. Your model may need internet."))),
-        button().attr("data-hosted", "").children(h.span.children("Grove Cloud",
-          h.small.children("Sign in online. Grove relays the section, navigation and captions to an agent on any device.")))),
+          h.small.children("Use a local helper with Bun. No Banian account or relay. Your model may need internet."))),
+        button().attr("data-hosted", "").children(h.span.children("Banian Cloud",
+          h.small.children("Sign in online. Banian relays the section, navigation and captions to an agent on any device.")))),
       h.div.class("local-setup").attr("hidden", "").children(
         h.p.children("1. ", h.a.attr("download", "grove-local.mjs").attr("href", "/grove-local.mjs").children("Download the helper"),
           " for your agent. You’ll need Bun and a desktop browser that allows loopback connections."),
         h.p.children("2. Send your agent these instructions."),
         button().attr("id", "local-copy").children("Copy local instructions"),
         h.pre.attr("id", "local-prompt").attr("hidden", "").attr("tabindex", "0").children(
-          "Pair this Grove tab locally. With my approval, use the reviewed grove-local.mjs I downloaded as a session-only stdio MCP server. Run bun --no-env-file --no-install with the absolute path to that file. No project changes, installs, file scans or Grove login. Call start_local_pairing and show me the port and comparison code. Wait for me to compare and approve in Grove. Then check get_grove_state. Never approve for me or switch to a hosted connection."),
+          "Pair this Banian tab locally. With my approval, use the reviewed grove-local.mjs I downloaded as a session-only stdio MCP server. Run bun --no-env-file --no-install with the absolute path to that file. No project changes, installs, file scans or Banian login. Call start_local_pairing and show me the port and comparison code. Wait for me to compare and approve in Banian. Then check get_grove_state. Never approve for me or switch to a hosted connection."),
         h.form.attr("id", "local-form").children(
           h.label.attr("for", "local-port").children("3. Enter the port your agent shows you."),
           h.input.attr("id", "local-port").attr("aria-label", "Local port").attr("inputmode", "numeric")
             .attr("maxlength", "5").attr("autocomplete", "off").attr("placeholder", "Port"),
           h.button.attr("type", "submit").children("Compare code")),
-        h.small.children("Only allow loopback on a trusted device. Grove shares your current section after you approve.")),
+        h.small.children("Only allow loopback on a trusted device. Banian shares your current section after you approve.")),
       h.div.class("choose").attr("hidden", "").children(
         h.p.attr("id", "instruction").attr("aria-live", "polite").children("Choose your agent, then paste the prompt in your project."),
         h.div.class("choices").children(...clients.map(([id, name]) =>
@@ -165,7 +165,7 @@ export function connectPanel(h) {
             h.span.children(name), "{{copy}}"))),
         h.details.children(h.summary.children("View prompt"),
           h.pre.attr("id", "prompt").attr("tabindex", "0").children("")),
-        h.small.children("Your agent adds Grove to your project. Sign in with GitHub or email in the browser, then confirm the code here.")),
+        h.small.children("Your agent adds Banian to your project. Sign in with GitHub or email in the browser, then confirm the code here.")),
       h.div.class("confirm-pair").attr("hidden", "").children(
         h.p.children("Does your agent show this code?"),
         h.div.attr("id", "pair-code").attr("aria-live", "polite").children(""),

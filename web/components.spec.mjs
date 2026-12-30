@@ -1,6 +1,6 @@
 import { test, expect } from "./browser.fixture.mjs"
 
-if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://grovefs.org" })
+if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://banian.ai" })
 const button = (page, name) => page.getByRole("button", { name, exact: true })
 
 test("the same leaf button stays legible and in place in the workspace and gallery", async ({ page }) => {
@@ -36,7 +36,7 @@ test("gallery supports keyboard activation, validation, selectors, navigation an
   await repo.fill("invalid")
   await repo.press("Enter")
   await expect(repo).toHaveAttribute("aria-invalid", "true")
-  await repo.fill("grove/example")
+  await repo.fill("banian/example")
   await repo.press("Enter")
   await expect(page.getByText("Repository format looks good.")).toBeVisible()
   await page.getByLabel("Branch", { exact: true }).selectOption("pond")

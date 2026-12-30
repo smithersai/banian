@@ -363,7 +363,7 @@ impl Grove {
             }
         }
         if old.repo != next.repo {
-            w.set_window_title(&format!("{} — Grove", next.repo));
+            w.set_window_title(&format!("{} — Banian", next.repo));
         }
         self.state = next;
         self.filter(cx);
@@ -371,10 +371,10 @@ impl Grove {
             let started = update.started;
             let name = update.action.clone();
             let worker_ms = started.elapsed().as_secs_f64() * 1000.;
-            eprintln!("Grove {name} response_ms={worker_ms:.2}");
+            eprintln!("Banian {name} response_ms={worker_ms:.2}");
             w.on_next_frame(move |_, _| {
                 eprintln!(
-                    "Grove {name} response_ms={worker_ms:.2} next_frame_ms={:.2}",
+                    "Banian {name} response_ms={worker_ms:.2} next_frame_ms={:.2}",
                     started.elapsed().as_secs_f64() * 1000.
                 );
             });
@@ -697,7 +697,7 @@ fn main() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(760.), px(530.))),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Grove".into()),
+                    title: Some("Banian".into()),
                     appears_transparent: true,
                     traffic_light_position: Some(point(px(18.), px(25.))),
                 }),

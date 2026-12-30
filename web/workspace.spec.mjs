@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
 
 // Only these disposable, local-folder cases may target the live site.
-if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://grovefs.org" })
+if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://banian.ai" })
 
 async function checkWelcome(page) {
   await expect(page.locator('#workspace a[href="https://smithers.sh/app"]')).toHaveCount(0)
@@ -65,7 +65,7 @@ test("offline folder import, nested forks, UTF-8 accounting, download and discar
     const localGet = url.origin === baseURL && request.method() === "GET"
     // Cloudflare adds the performance beacon on the live site only. Keep
     // checking its payload as well as ordinary app traffic for fixture data.
-    const beacon = baseURL === "https://grovefs.org" && (
+    const beacon = baseURL === "https://banian.ai" && (
       (url.origin === "https://static.cloudflareinsights.com" && url.pathname.startsWith("/beacon.min.js/") && request.method() === "GET") ||
       (url.origin === baseURL && url.pathname === "/cdn-cgi/rum" && request.method() === "POST"))
     const includesFile = ["src/note.txt", ".git/config", "local-only", "🌱"].some(value =>
@@ -74,6 +74,8 @@ test("offline folder import, nested forks, UTF-8 accounting, download and discar
   })
   await page.goto("/app/")
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible()
+  await expect(page.locator("#back-home")).toContainText("Back to Banian")
+  await expect(page.locator("#back-home svg.product-symbol")).toBeVisible()
   await checkWelcome(page)
   await context.setOffline(true)
   const root = await choose(page, info, {

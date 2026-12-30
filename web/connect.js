@@ -9,7 +9,7 @@
   const buttons = [...panel.querySelectorAll("[data-client]")]
   const key = "grove.tab.v2"
   const choose = "Choose your agent, then paste the prompt in your project."
-  const fallback = "Open https://grovefs.org/ and read https://grovefs.org/llms.txt. Tell me how Grove would work for this project. Do not install anything, run commands or make changes."
+  const fallback = "Open https://banian.ai/ and read https://banian.ai/llms.txt. Tell me how Banian would work for this project. Do not install anything, run commands or make changes."
   const template = "GROVE_PROMPT"
   let session, socket, retry, active = false, busy = false
   let mode, localSocket, localTimer, approving = false
@@ -40,7 +40,7 @@
     find(".local-setup").hidden = true
     find("#grant-length").textContent = localSocket
       ? "On this computer for up to one hour. Disconnect anytime under Agent connected."
-      : "Through Grove Cloud for up to 24 hours. Disconnect anytime under Agent connected."
+      : "Through Banian Cloud for up to 24 hours. Disconnect anytime under Agent connected."
     find(".manage").hidden = true
     find("#other-method").hidden = true
     find("#pair-code").textContent = code.slice(0, 4) + " " + code.slice(4)
@@ -67,14 +67,14 @@
     document.querySelector("#agent-controls").hidden = !connected
     document.querySelector("#workspace-connect").hidden = connected
     for (const button of document.querySelectorAll("[data-connect]")) {
-      button.querySelector("span").textContent = connected ? "Enter Grove" : "Connect agent"
+      button.querySelector("span").textContent = connected ? "Enter Banian" : "Connect agent"
       if (connected) button.removeAttribute("popovertarget")
       else button.setAttribute("popovertarget", "connect")
       button.onclick = connected ? grove.enter : null
     }
     document.querySelector(".last > p").textContent = connected
       ? "Your agent is connected. Step into your workspace."
-      : "Connect your agent or ask it to open grovefs.org."
+      : "Connect your agent or ask it to open banian.ai."
   }
   function save(value) {
     clearEstimate()
@@ -157,7 +157,7 @@
     ws.onclose = event => {
       if (ws !== socket) return
       if ([4002, 4003].includes(event.code)) return reset(event.code === 4002 ? "Connected in another tab" : "Session closed")
-      display("Grove Cloud disconnected. Retrying in 4 seconds. Your edits stay in this tab.")
+      display("Banian Cloud disconnected. Retrying in 4 seconds. Your edits stay in this tab.")
       retry = setTimeout(openSocket, 4000)
     }
   }
@@ -179,7 +179,7 @@
         } : {},
         cache: "no-store", signal: AbortSignal.timeout(15000)
       })
-      if (response.status === 401) return reset("Grove Cloud couldn’t verify this session. Choose a connection to start again.")
+      if (response.status === 401) return reset("Banian Cloud couldn’t verify this session. Choose a connection to start again.")
       if (decision && response.status === 409) return display("Code expired. Ask your agent to try again.")
       if (!response.ok) throw new Error()
       const data = await response.json()
@@ -195,10 +195,10 @@
       if (!session) {
         save(null)
         display("Live pairing unavailable")
-        instruction.textContent = "Grove Cloud didn’t open a session. Try again from Connection options, pair locally or copy the public guide below."
+        instruction.textContent = "Banian Cloud didn’t open a session. Try again from Connection options, pair locally or copy the public guide below."
       } else if (decision) status.textContent = "Couldn’t confirm. Try again."
-      else if (!action) reset("Tab disconnected. Grove Cloud couldn’t confirm revocation. The hosted session expires separately.")
-      else display("Grove Cloud didn’t confirm the change. Check your connection and try again. Your edits stay in this tab.", active)
+      else if (!action) reset("Tab disconnected. Banian Cloud couldn’t confirm revocation. The hosted session expires separately.")
+      else display("Banian Cloud didn’t confirm the change. Check your connection and try again. Your edits stay in this tab.", active)
     } finally {
       busy = false
       for (const button of panel.querySelectorAll("button:disabled")) button.disabled = false
@@ -243,7 +243,7 @@
     event.preventDefault()
     if (mode !== "local" || localSocket || session || !event.isTrusted) return
     if (window.top !== window) {
-      status.textContent = "Open Grove directly in its own tab to pair a local agent."
+      status.textContent = "Open Banian directly in its own tab to pair a local agent."
       return
     }
     if (!/^\d{4,5}$/.test(port.value) || +port.value < 1024 || +port.value > 65535) {
@@ -312,11 +312,11 @@
   }
   find("[data-local]").onclick = () => {
     mode = "local"
-    display("This computer · No Grove login")
+    display("This computer · No Banian login")
   }
   find("[data-hosted]").onclick = () => {
     mode = "hosted"
-    display("Connecting to Grove Cloud…")
+    display("Connecting to Banian Cloud…")
     sessionAction()
   }
   find("#other-method").onclick = () => {

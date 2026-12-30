@@ -35,7 +35,7 @@ class Comparison(unittest.TestCase):
         return result.stderr.strip()
 
     def test_empty_history_and_zero_byte_tree_do_not_report_savings(self):
-        self.assertEqual(self.failure(), "Grove needs a local branch with a commit.")
+        self.assertEqual(self.failure(), "Banian needs a local branch with a commit.")
         (self.repo / "empty").touch()
         self.git("add", ".")
         self.git("commit", "-qm", "empty file")
