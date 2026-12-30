@@ -150,7 +150,32 @@ export function mount(root, branchExport) {
     const bar = el("div", "", "branch-bar")
     const branches = selector("Select branch")
     const storage = new Storage()
-    storage.add(branch, files)
+    // File.size can synchronously consult the filesystem. Count large local
+    // folders in short tasks, but always register a path before reading or
+    // editing it so replacements and content matches see every owner.
+    const batchSize = 64
+    let counted = !git && files.size > batchSize ? new Set() : null
+    if (!counted) storage.add(branch, files)
+    function countPath(path) {
+      if (!counted || counted.has(path)) return
+      for (const [name, copy] of copies) storage.add(name, [copy.get(path)])
+      counted.add(path)
+    }
+    async function countFolder() {
+      let remaining = 0, deadline
+      for (const path of files.keys()) {
+        if (!remaining || performance.now() >= deadline) {
+          await new Promise(resolve => setTimeout(resolve, 0))
+          if (!desk.isConnected) return
+          remaining = batchSize
+          deadline = performance.now() + 5
+        }
+        countPath(path)
+        remaining--
+      }
+      counted = null
+      usage()
+    }
     const list = el("div", "", "paths")
     const search = input("Find a file", { type: "search" })
     const side = el("div", "", "tree-pane")
@@ -214,7 +239,9 @@ export function mount(root, branchExport) {
       }
       copies.set(newName, new Map(copies.get(branch)))
       originals.set(newName, new Map(originals.get(branch)))
-      storage.add(newName, copies.get(newName))
+      // The pending paths will pick up this fork when their turn arrives.
+      const copy = copies.get(newName)
+      storage.add(newName, counted ? Array.from(counted, path => copy.get(path)) : copy)
       branch = newName
       field.value = ""
       fork.hidden = true
@@ -222,7 +249,7 @@ export function mount(root, branchExport) {
       branches.focus()
     }
     function usage() {
-      if (desk.isConnected) showStorage(copies.size, storage.totals())
+      if (desk.isConnected) showStorage(copies.size, counted ? null : storage.totals(), !!counted)
     }
     async function identify(file, bytes) {
       try {
@@ -261,6 +288,7 @@ export function mount(root, branchExport) {
         if (row.title === path) row.setAttribute("aria-current", "true")
         else row.removeAttribute("aria-current")
       }
+      countPath(path)
       const file = copies.get(branch).get(path)
       editor.disabled = download.disabled = true
       title.textContent = path
@@ -392,5 +420,6 @@ export function mount(root, branchExport) {
     refresh()
     branches.focus()
     readFile([...files.keys()].find(n => /^readme\.md$/i.test(n)) || files.keys().next().value)
+    if (counted) void countFolder()
   }
 }

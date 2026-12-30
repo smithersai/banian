@@ -260,9 +260,9 @@ export function table(label, headings, rows) {
 
 export function storageMeter(meter, status = meter.querySelector('[role="status"]')) {
   const idle = meter?.querySelector(".storage-info").textContent
-  return function showStorage(count, totals) {
+  return function showStorage(count, totals, pending = false) {
     const text = totals ? size(totals.used) + " used · " + size(totals.saved) + " saved"
-      : count ? "Usage unavailable" : "No project open"
+      : pending ? "Counting file sizes…" : count ? "Usage unavailable" : "No project open"
     if (status.textContent !== text) status.textContent = text
     if (!meter) return
     const scope = meter.querySelector(".storage-scope")
@@ -274,7 +274,8 @@ export function storageMeter(meter, status = meter.querySelector('[role="status"
     const label = count ? "Tab files · " + count + (count === 1 ? " branch" : " branches") : "Tab storage"
     if (scope.textContent !== label) scope.textContent = label
     if (!totals) {
-      info.textContent = count ? "Some file sizes are missing or too large to count reliably." : idle
+      info.textContent = pending ? "You can keep editing while Banian counts local file sizes."
+        : count ? "Some file sizes are missing or too large to count reliably." : idle
       values.forEach(value => value.textContent = "")
       meter.style.removeProperty("--used")
       return
