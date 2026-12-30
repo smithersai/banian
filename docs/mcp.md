@@ -8,9 +8,9 @@ If you used the helper on grovefs.org, download a fresh copy before pairing on b
 
 Use this route for a desktop browser and an agent running on the same computer. It needs a local stdio MCP client, Bun, and a browser that permits a loopback WebSocket. Banian sign-in, Cloud and sync are unnecessary. A remote agent, container or SSH session on another host cannot use this computer’s loopback address.
 
-1. Load [the workspace](/app/). Choose **Connect agent** and **This computer**. Download [the helper](/grove-local.mjs) and review it before running it. The page and download need the network initially. Keep the file in a directory you trust.
-2. Copy the local instructions into your agent. If your client needs manual setup, add the command below as a stdio MCP server named `grove-local` for this session. Substitute your file's absolute path. Use a trusted working directory. Do not install anything, persist settings or change the project without separate approval.
-3. Have the agent call `start_local_pairing`. Enter its port in this tab, choose **Compare code** and allow the browser's local access prompt only if you trust this device. Compare the eight characters with the code your agent shows within three minutes. If they differ, decline.
+1. Open [the workspace](/app/). Choose **Connect agent**, then **Agent on this computer**. Select **Download the helper**. Keep [the helper](/grove-local.mjs) in a directory you trust and review it before running it. The page and download need the network initially.
+2. Select **Copy instructions** and paste them into your agent. If your client needs manual setup, add the command below as a stdio MCP server named `grove-local` for this session. Substitute your file's absolute path. Use a trusted working directory. Do not install anything, persist settings or change the project without separate approval.
+3. Have the agent call `start_local_pairing`. If the port field is hidden, choose **I have a port number**. Enter the port in this tab, choose **Compare code** and allow the browser's local access prompt only if you trust this device. Compare the eight characters with the code your agent shows within three minutes. If they differ, decline.
 4. Choose **Approve match** yourself. The panel closes. Ask the agent to call `get_grove_state` with no arguments. Both `paired` and `browserConnected` must be true.
 
 ```sh
@@ -22,6 +22,16 @@ bun --no-env-file --no-install /absolute/path/to/grove-local.mjs
 **End access.** Select **Agent connected** and **Disconnect**, ask the agent to call `disconnect_grove`, or stop the helper. A reload ends local pairing and also discards tab edits. Disconnecting keeps the edits. Local connections never resume automatically. Browser permission to contact local services is separate and can be removed in site settings.
 
 **If it fails.** Check that the helper and browser run on the same machine. Ask the client to cancel an old invitation with `disconnect_grove` and request a fresh port. Review the browser's local network permission for Banian. If your browser or organization blocks loopback, keep working unpaired or use another supported browser. Keep browser safeguards enabled. No local failure switches you to Cloud.
+
+### Try a guided edit
+
+Ask your agent to show a caption explaining how to fork a branch. You make the edit yourself.
+
+1. Choose a folder containing only a disposable `note.txt` with the text `seed`. Select **Fork branch**, enter `canopy` and select **Create branch**. Change the text to `oak`.
+2. Select **Agent connected**, then **Disconnect**. Check that `main` still shows `seed` and switch back to `canopy` for `oak`.
+3. Select **Download file** and save it in a separate folder. Open the saved file to confirm it contains `oak` before closing the tab. If the download was canceled, try again in the same tab.
+
+On your next visit, choose the folder with the saved file to continue from `oak`. The download keeps the file contents only. To get guidance again, request a fresh port and approve the new match.
 
 ## Banian Cloud
 

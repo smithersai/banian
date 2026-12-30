@@ -1,6 +1,7 @@
 // A single guide for agents following a link or using Streamable HTTP.
 export const workspaceGuide = [
-  "Banian gives each agent its own file system. It can run locally, in the cloud or in the browser.",
+  "Banian can run locally, in the cloud or in the browser. Pairing with a browser tab lets you guide the user. It gives you no file access.",
+  "For a guided edit, use captions to explain how the user can choose a folder, fork a branch and edit the copy. The user should switch back to check the original, then select the edited branch, download the file separately and verify it before closing or reloading. Disconnecting preserves edits in the open tab. You cannot see or verify the edit or download through pairing.",
   "CitC pins a shared tree, reads file content lazily and keeps writes private. In the SFS copy API a fork inherits the current view and exports only changes since that fork. Export does not publish a commit.",
   "The browser is a separate in-memory preview. Tab files counts all branches of the chosen project. Used is distinct logical versions, saved is independent full copies minus used. Unread sources may count separately. Expand for shared and single-branch bytes. Zero is known, unavailable is unknown. The browser cannot measure disk allocation. The Hono benchmark is a measured example only.",
   "Tab edits, totals and file identities stay local. Pairing gives no access to them. The browser downloads individual files and has no sync. Mac branch sync is opt-in for committed history. Teams collaborate through authorized projects. No workspace or pairing grants another team access. See https://banian.ai/docs/storage/.",

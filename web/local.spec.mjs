@@ -1,5 +1,6 @@
 import { test as base, expect } from "@playwright/test"
 import { spawn } from "node:child_process"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { createInterface } from "node:readline"
 import { join } from "node:path"
 import { once } from "node:events"
@@ -167,6 +168,75 @@ test("local stdio MCP guides only the approved tab with all external services bl
   expect(first.other).toEqual([])
   expect(second).toEqual({ other: [], sockets: [], sent: [] })
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+})
+
+test("local guidance ends on disconnect and the user can export and reopen the edit on a new visit", async ({ browser, agent }, info) => {
+  const original = info.outputPath("original")
+  await mkdir(original)
+  await writeFile(join(original, "note.txt"), "seed")
+
+  async function visit(folder, before, after, destination) {
+    const page = await browser.newPage({ reducedMotion: "reduce" })
+    try {
+      const audit = await load(page)
+      await button(page, "Connect agent").click()
+      await page.getByRole("button", { name: /Agent on this computer/ }).click()
+      await button(page, "I have a port number").click()
+      const invite = await start(page, agent)
+      expect((await agent("get_grove_state")).paired).toBe(false)
+      await button(page, "Approve match").click()
+      await expect.poll(() => agent("get_grove_state")).toMatchObject({ paired: true, browserConnected: true, section: "app" })
+
+      // Only the user selects files and edits them. The helper can give directions.
+      await agent("show_subtitle", { text: "Choose a folder and fork a branch." })
+      await expect(page.locator("#captions")).toContainText("Choose a folder")
+      const picker = page.waitForEvent("filechooser")
+      await button(page, "Choose a folder").click()
+      await (await picker).setFiles(folder)
+      const editor = page.getByLabel("File content")
+      const branch = page.getByLabel("Select branch")
+      await expect(editor).toHaveValue(before)
+      await button(page, "Fork branch").click()
+      await page.getByLabel("New branch name").fill("canopy")
+      await button(page, "Create branch").click()
+      await expect(branch).toHaveValue("canopy")
+      await expect(editor).toBeEnabled()
+      await editor.fill(after)
+
+      expect(await agent("get_grove_state")).toEqual({
+        paired: true, browserConnected: true, section: "app", expiresAt: expect.any(Number)
+      })
+      await button(page, "Manage connected agent").click()
+      await button(page, "Disconnect").click()
+      await expect.poll(() => agent("get_grove_state")).toMatchObject({ paired: false, browserConnected: false })
+      expect((await agent("enter_grove")).error).toBeTruthy()
+      await expect(page.locator("#captions")).toBeHidden()
+      await page.keyboard.press("Escape")
+      await expect(editor).toHaveValue(after)
+      await branch.selectOption("main")
+      await expect(editor).toHaveValue(before)
+      await branch.selectOption("canopy")
+      await expect(editor).toHaveValue(after)
+      const download = page.waitForEvent("download")
+      await button(page, "Download file").click()
+      const file = await download
+      expect(file.suggestedFilename()).toBe("note.txt")
+      await file.saveAs(join(destination, "note.txt"))
+      expect(audit.sent).toEqual(["approve", "app"])
+      expect(audit.sockets).toEqual(["ws://127.0.0.1:" + invite.port + "/grove-local/v1"])
+      expect(audit.other).toEqual([])
+    } finally {
+      await page.close()
+    }
+  }
+
+  const first = info.outputPath("first")
+  const second = info.outputPath("second")
+  await visit(original, "seed", "oak", first)
+  await visit(first, "oak", "oak tree", second)
+  for (const [folder, expected] of [[original, "seed"], [first, "oak"], [second, "oak tree"]]) {
+    expect(await readFile(join(folder, "note.txt"), "utf8")).toBe(expected)
+  }
 })
 
 test("a missing helper, declined invitation and revoked connection all recover locally", async ({ page, agent }) => {
