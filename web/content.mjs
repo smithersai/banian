@@ -46,8 +46,8 @@ export const guidePreviews = {
     description: "Compare SFS with Git worktrees for installs and builds. Check platform support, file restrictions and what leaves your Mac."
   },
   "troubleshooting.md": {
-    title: "Troubleshoot SFS on macOS",
-    description: "Find fixes for missing branch folders, duplicate project names, unexpected Git branches and programs keeping SFS from stopping."
+    title: "Troubleshoot browser downloads and SFS on macOS",
+    description: "Check a missing or outdated download, distinguish files with the same name and spot changed line endings. Find fixes for SFS branch folders on macOS."
   }
 }
 

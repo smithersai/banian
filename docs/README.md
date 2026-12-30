@@ -13,7 +13,7 @@ Your folder stays on this device. Browser branches and edits last only in this t
 5. Select **Download file**. The download uses the same name, `note.txt`, so save it outside the original folder. Download each file you want to keep separately.
 6. Open both files in a text editor. The download should read `oak` and the original should still read `seed`.
 
-**Missing the download?** Keep the tab open. Check your browser’s downloads, then select `canopy`, confirm you see `oak` and try **Download file** again.
+**Missing the download?** Keep the tab open. Check your browser’s downloads, then select `canopy`, confirm you see `oak` and try **Download file** again. See how to [check a download](troubleshooting.md#browser-downloads) if you have multiple copies or need to preserve exact formatting.
 
 ## What does “saved” mean?
 
