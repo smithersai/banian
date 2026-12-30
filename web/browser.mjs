@@ -192,7 +192,7 @@ export function mount(root, branchExport) {
       // re-encode a file from the textarea or fetch a GitHub tree.
       const displayed = preview
       return {
-        branch, files: copies.get(branch),
+        branch, branches: copies.keys(), files: copies.get(branch),
         read: file => displayed?.file === file ? displayed.bytes : snapshots.get(file) ?? file.arrayBuffer()
       }
     }, branchLabel.id)

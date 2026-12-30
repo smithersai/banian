@@ -910,6 +910,45 @@ for (const width of [1280, 390]) {
   })
 }
 
+test("branch ZIP names distinguish colliding branches and stay stable on retry", async ({ page, context }, info) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto("/app/")
+  await checkWelcome(page)
+  await context.setOffline(true)
+  await choose(page, info, { "note.txt": "seed" })
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("seed")
+  const branches = page.getByLabel("Select branch")
+  const names = ["fix/api", "fix-api", "FIX-API", "fix-api-2", "x".repeat(96)]
+  for (const name of names) {
+    await fork(page, name)
+    await editor.fill(name)
+  }
+  const downloads = new Map()
+  for (const name of [...names].reverse().concat("fix-api")) {
+    await branches.selectOption(name)
+    await expect(editor).toHaveValue(name)
+    const pending = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Download branch ZIP" }).click()
+    const file = await pending
+    const filename = file.suggestedFilename()
+    await expect(page.locator(".branch-export [role=status]")).toContainText(filename)
+    if (downloads.has(name)) expect(filename).toBe(downloads.get(name))
+    else {
+      const archive = info.outputPath(filename)
+      await file.saveAs(archive)
+      await extractBranch(archive, info.outputPath("saved-" + downloads.size), { "note.txt": name })
+    }
+    downloads.set(name, filename)
+    expect(await page.locator("#workspace").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  expect(new Set([...downloads.values()].map(name => name.toLowerCase())).size).toBe(names.length)
+  expect(downloads.get("fix/api")).toBe("banian-fix-api.zip")
+  expect(downloads.get("fix-api")).toBe("banian-fix-api~2.zip")
+  expect(downloads.get("FIX-API")).toBe("banian-FIX-API~3.zip")
+  expect(downloads.get("fix-api-2")).toBe("banian-fix-api-2.zip")
+})
+
 test("a failed branch ZIP keeps edits and retries without exporting a partial tree", async ({ page }, info) => {
   await page.goto("/app/")
   const files = { "README.md": "seed", "asset.bin": Buffer.from([0, 255, 123]), "empty.txt": "" }

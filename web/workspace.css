@@ -27,7 +27,7 @@
   flex-basis: 100%; margin-top: -6px; font-size: 14px; line-height: 1.4;
   color: var(--grove-sage); text-wrap: pretty; text-align: right
 }
-.branch-export [role=status] { color: var(--grove-ink) }
+.branch-export [role=status] { color: var(--grove-ink); overflow-wrap: anywhere }
 .branch-export [role=status]:empty { display: none }
 
 .tree-pane, .source-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0 }

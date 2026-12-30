@@ -1,6 +1,19 @@
 import { zipSync } from "./fflate.mjs"
 import { button, el } from "./controls.mjs"
 
+function archiveName(branch, branches = [branch]) {
+  const stem = name => name.replace(/[^a-zA-Z0-9._-]+/g, "-")
+  const label = stem(branch)
+  // Count earlier branches in creation order so retries and later forks never
+  // rename an existing download. The stem cannot contain our ~ separator.
+  let number = 1
+  for (const name of branches) {
+    if (name === branch) break
+    if (stem(name).toLowerCase() === label.toLowerCase()) number++
+  }
+  return "banian-" + label + (number === 1 ? "" : "~" + number) + ".zip"
+}
+
 // Keep the archive separate from the editor and never download a partial tree.
 // A stored ZIP needs room for both the input bytes and the resulting archive.
 export function branchExport(count, selected, branchLabel) {
@@ -27,7 +40,7 @@ export function branchExport(count, selected, branchLabel) {
   async function start() {
     if (download.hasAttribute("aria-busy")) return
     const current = ++generation
-    const { branch, files, read } = selected()
+    const { branch, branches, files, read } = selected()
     download.setAttribute("aria-disabled", "true")
     download.setAttribute("aria-busy", "true")
     status.textContent = "Preparing ZIP…"
@@ -57,11 +70,11 @@ export function branchExport(count, selected, branchLabel) {
       reading = false
       const zip = new Blob([zipSync(entries, { level: 0 })], { type: "application/zip" })
       const link = el("a")
-      link.download = "banian-" + branch.replace(/[^a-zA-Z0-9._-]+/g, "-") + ".zip"
+      link.download = archiveName(branch, branches)
       link.href = URL.createObjectURL(zip)
       setTimeout(() => URL.revokeObjectURL(link.href), 3000)
       link.click()
-      status.textContent = "Check your downloads. Extract the ZIP into a new folder and verify it before closing."
+      status.textContent = "Check your downloads for " + link.download + ". Extract the ZIP into a new folder and verify it before closing."
     } catch {
       if (current === generation) status.textContent = reading
         ? "Couldn’t read a file. Your edits remain in this tab. Check the original folder and try again."

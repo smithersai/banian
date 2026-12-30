@@ -264,6 +264,12 @@ any copy. Search filters don’t limit the export. The archive keeps relative pa
 and file bytes, including binary files. It omits empty folders, permissions, Git
 history, other branches and Mac workspace state.
 
+Check the suggested ZIP name in the download message. Within one workspace,
+branches that would share a filename get distinct names in creation order.
+For example, `fix/api` and `fix-api` become `banian-fix-api.zip` and
+`banian-fix-api~2.zip`. Retrying the same branch suggests the same name.
+Your browser may add a number if the file already exists.
+
 Extract the ZIP into a new folder outside the source. Open that folder in a fresh
 browser workspace and verify the files before closing your edited tab. It starts
 as a new `main` branch. Canceling a download leaves the edits in the first tab.
