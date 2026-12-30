@@ -701,6 +701,50 @@ async function extractBranch(archive, folder, expected) {
 }
 
 for (const width of [1280, 390]) {
+  for (const action of ["paste", "type", "delete"]) {
+    test(`offline mixed line endings survive whole-line ${action} in file and ZIP at ${width}px`, async ({ page, context }, info) => {
+      const original = Buffer.from("\uFEFFone\r\ntwo\nthree\r\nfour")
+      const sibling = Buffer.from([0, 255, 13, 10])
+      const files = { "README.md": original, "docs/asset.bin": sibling }
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto("/app/")
+      await expect(page.getByRole("button", { name: "Choose a folder" })).toBeVisible()
+      await context.setOffline(true)
+      const root = await choose(page, info, files)
+      const editor = page.getByLabel("File content")
+      await expect(editor).toHaveValue("one\ntwo\nthree\nfour")
+      await fork(page, "canopy")
+      await expect(editor).toHaveValue("one\ntwo\nthree\nfour")
+      await editor.focus()
+      await editor.evaluate((el, end) => el.setSelectionRange(8, end), action === "delete" ? 14 : 8)
+      if (action === "delete") await editor.press("Backspace")
+      else if (action === "paste") await page.keyboard.insertText("new\n")
+      else {
+        await editor.pressSequentially("new")
+        await editor.press("Enter")
+      }
+      const expected = Buffer.from(action === "delete"
+        ? "\uFEFFone\r\ntwo\nfour" : "\uFEFFone\r\ntwo\nnew\r\nthree\r\nfour")
+      await expect(editor).toHaveValue(action === "delete" ? "one\ntwo\nfour" : "one\ntwo\nnew\nthree\nfour")
+      async function save(label, name) {
+        const pending = page.waitForEvent("download")
+        await page.getByRole("button", { name: label, exact: true }).click()
+        await (await pending).saveAs(info.outputPath(name))
+      }
+      await save("Download file", "child.md")
+      await save("Download branch ZIP", "child.zip")
+      await page.getByLabel("Select branch").selectOption("main")
+      await expect(editor).toHaveValue("one\ntwo\nthree\nfour")
+      await save("Download file", "parent.md")
+      expect(await readFile(info.outputPath("parent.md"))).toEqual(original)
+      for (const [path, bytes] of Object.entries(files)) expect(await readFile(join(root, path))).toEqual(bytes)
+      expect.soft(await readFile(info.outputPath("child.md"))).toEqual(expected)
+      await extractBranch(info.outputPath("child.zip"), info.outputPath("extracted"), { ...files, "README.md": expected })
+    })
+  }
+}
+
+for (const width of [1280, 390]) {
   test(`offline branch ZIP reopens as a separate project for a second edit at ${width}px`, async ({ browser, baseURL }, info) => {
     const original = {
       "guide/README.md": "\uFEFFGuide\r\nKeep\r\n", "api/README.md": "API\nKeep\n",

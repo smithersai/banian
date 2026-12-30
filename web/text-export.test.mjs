@@ -33,3 +33,16 @@ test("deleting the text between a CR and an LF leaves two line breaks", async ()
   const edited = file.edit("a\n\nc")
   assert.equal(textVersion(await edited.arrayBuffer()).text, "a\n\nc")
 })
+
+test("the caret disambiguates edits on either side of the same mixed line break", async () => {
+  const input = "\uFEFFone\r\ntwo\nthree\r\nfour"
+  const create = () => textVersion(Buffer.from(input))
+  // Inserting a line on either side of the LF gives identical textarea
+  // values. Only the inserted separator inherits CRLF.
+  const inserted = "one\ntwo\nnew\nthree\nfour"
+  await checkBytes(create().edit(inserted, 12), "\uFEFFone\r\ntwo\nnew\r\nthree\r\nfour")
+  await checkBytes(create().edit(inserted, 11), "\uFEFFone\r\ntwo\r\nnew\nthree\r\nfour")
+  const deleted = "one\ntwo\nfour"
+  await checkBytes(create().edit(deleted, 8), "\uFEFFone\r\ntwo\nfour")
+  await checkBytes(create().edit(deleted, 7), "\uFEFFone\r\ntwo\r\nfour")
+})

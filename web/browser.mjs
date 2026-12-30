@@ -17,7 +17,7 @@ export function textVersion(bytes) {
   let endings = mixed ? text.match(/\r\n?|\n/g) : null
   return {
     text: displayed,
-    edit(value) {
+    edit(value, caret = 0) {
       let raw = value
       if (endings && value === displayed) {
         // Undo can restore a removed line with a non-default separator.
@@ -29,10 +29,10 @@ export function textVersion(bytes) {
         // replaced separators in order, using the first style for new lines.
         const delta = (value.match(/\n/g)?.length ?? 0) - endings.length
         if (delta) {
-          // Anchor the unchanged suffix first. Inserting and then removing
-          // a whole line must leave the following separator intact.
+          // Stop at the post-edit caret. A matching LF before it may belong
+          // to the preceding line, even when the entire suffix looks identical.
           let line = endings.length
-          for (let i = previous.length - 1, j = value.length - 1; i >= 0 && previous[i] === value[j]; i--, j--) {
+          for (let i = previous.length - 1, j = value.length - 1; i >= 0 && j >= caret && previous[i] === value[j]; i--, j--) {
             if (previous[i] === "\n") line--
           }
           if (delta < 0) endings.splice(line + delta, -delta)
@@ -325,7 +325,7 @@ export function mount(root, branchExport) {
         if (saveStatus.textContent !== saveHint) saveStatus.textContent = saveHint
       }
       const files = copies.get(branch)
-      const next = version.edit(editor.value)
+      const next = version.edit(editor.value, editor.selectionEnd)
       edits.add(next)
       storage.replace(branch, files.get(current), next)
       files.set(current, next)
