@@ -42,6 +42,7 @@ python3 -I ../checks/local-source.py
 zig build test
 ./smoke.sh
 ./bundle.sh
+GROVE_TEST_BUNDLE=1 python3 -I ../checks/local-source.py MacAgent
 ```
 
 The first command in the desktop directory fetches a public, [pinned Hub revision](desktop/hub-revision) and builds only its `grove` CLI and static Zig library. No project data is sent to Hub. A clean existing checkout at the pin also works with `./prepare-core.sh /absolute/path/to/hub`. Zig verifies the public [zgpui archive and content hash](desktop/build.zig.zon) on first build. To prepare an offline build, fetch both pins in advance and run `zig build --fetch` in `desktop`. Keep the Zig package cache, SDK, CLI and static library together for subsequent builds. The packaged app opens local Git projects offline. It embeds its own UI and artwork. SFS is independently built and tested in [its repository](https://github.com/smithersai/sfs).
@@ -55,6 +56,10 @@ Run `python3 -I checks/local-source.py -v` from the root after preparing the cor
 The test uses Git to look for `Retries: 3` in each captured tree. The first draft passes even after a second draft changes the count back to 2. The second draft fails. A different tree with an unrelated notice edit also passes, so retain the exact tree and parent alongside any result. Moving the branch to a new commit with identical files still invalidates a save against the old parent. The original private edit remains exportable.
 
 This is an independent check of the pinned core. Banian's built-in runner checks an archive of the selected commit and excludes private edits. The test needs no Docker, account, network or existing project and creates no review, check result or commit in your own repository.
+
+### Verify Mac agent access
+
+The [Mac agent check](checks/local-source.py) runs against the pinned CLI in CI. The final command above repeats it against the signed helper inside the finished bundle. It simulates the owner's decisions in a temporary home and keeps the same MCP process open before approval, through a private edit and after disconnect. On the next visit after disconnect, the client needs fresh approval to continue from the saved edit. No account, network, model or GUI is needed. Check the [actual Mac controls](desktop/PAIRING.md) separately in a disposable project.
 
 ## Upgrading a checkout
 

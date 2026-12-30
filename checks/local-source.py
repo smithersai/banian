@@ -1,17 +1,25 @@
-"""Mac counterpart to web/local-source.spec.mjs. Each API call starts a fresh process."""
+"""Mac private edits through fresh owner processes and a persistent stdio MCP client."""
 
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import select
 import subprocess
 import tempfile
+import time
 import unittest
 
 
-CLI = Path(__file__).resolve().parents[1] / "desktop/target/core/bin/grove"
+TARGET = Path(__file__).resolve().parents[1] / "desktop/target"
+CLI = TARGET / "core/bin/grove"
+if os.environ.get("GROVE_TEST_BUNDLE") == "1":
+    CLI = TARGET / "Banian.app/Contents/Helpers/grove"
 
 
-class LocalSource(unittest.TestCase):
+class MacProject(unittest.TestCase):
+    initial_branch = "orchard"
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -20,7 +28,7 @@ class LocalSource(unittest.TestCase):
         self.repo.mkdir()
         self.env = dict(PATH=os.environ["PATH"], HOME=str(self.root), GIT_CONFIG_NOSYSTEM="1",
                         GIT_ALLOW_PROTOCOL="", GIT_CONFIG_GLOBAL=os.devnull)
-        self.git("init", "-q", "-b", "orchard", "--template=")
+        self.git("init", "-q", "-b", self.initial_branch, "--template=")
 
     def git(self, *args, data=None, scratch=False, status=0):
         env = self.env.copy()
@@ -37,11 +45,14 @@ class LocalSource(unittest.TestCase):
             [CLI, "api", "--repo", self.repo], input=json.dumps(dict(action=action, **fields)) + "\n",
             text=True, capture_output=True, timeout=20,
             env=dict(self.env, GROVE_HOME=str(self.root / home)))
-        self.assertEqual(result.returncode, 1 if rejected else 0, (result.stdout, result.stderr))
+        # Owner responses can include a disposable invitation or one-time reply.
+        self.assertEqual(result.returncode, 1 if rejected else 0, action)
         response = json.loads(result.stdout)
         self.assertEqual(response["ok"], not rejected)
         return response["error"] if rejected else response["data"]
 
+
+class LocalSource(MacProject):
     def test_private_edit_preserves_staged_and_working_versions(self):
         git, api = self.git, self.api
         # Same three Git states as the browser fixture. Only the browser opens sprout.
@@ -163,6 +174,129 @@ class LocalSource(unittest.TestCase):
         self.assertTrue(stale["edits_stale"])
         self.assertEqual(api("export", branch="orchard")["changes"], [
             dict(path=path, base=head, original="seed", body="elm")])
+
+
+class MacAgent(MacProject):
+    """The owner API stands in for clicks in the Mac panel."""
+    initial_branch = "main"
+
+    def setUp(self):
+        super().setUp()
+        self.file = self.repo / "note.txt"
+        self.file.write_bytes(b"seed")
+        self.git("add", "note.txt")
+        self.git("commit", "-qm", "Seed")
+        self.git("branch", "canopy")
+
+    @contextmanager
+    def agent(self, token):
+        # Keep the same stdio process alive through the owner's approval and disconnect.
+        env = dict(self.env, GROVE_HOME=str(self.root / "private"), GROVE_AGENT_TOKEN=token)
+        proc = subprocess.Popen([CLI, "mcp", "--repo", self.repo], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, env=env)
+        serial = 0
+
+        def rpc(method, **params):
+            nonlocal serial
+            serial += 1
+            packet = dict(jsonrpc="2.0", id=serial, method=method, params=params)
+            proc.stdin.write((json.dumps(packet) + "\n").encode())
+            proc.stdin.flush()
+            deadline = time.monotonic() + 20
+            line = bytearray()
+            while not line.endswith(b"\n"):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not select.select([proc.stdout], [], [], remaining)[0]:
+                    self.fail(f"No MCP response to {method}")
+                chunk = os.read(proc.stdout.fileno(), 65536)
+                self.assertTrue(chunk, f"MCP closed during {method}")
+                line.extend(chunk)
+            reply = json.loads(line)
+            self.assertEqual(reply["id"], serial)
+            return reply["result"]
+
+        def call(action, *, denied=False, **fields):
+            result = rpc("tools/call", name="grove_action", arguments=dict(action=action, **fields))
+            self.assertEqual(result["isError"], denied, action)
+            reply = json.loads(result["content"][0]["text"])
+            self.assertEqual(reply["ok"], not denied, action)
+            if denied:
+                self.assertEqual(reply["error"], "unauthenticated")
+            else:
+                return reply["data"]
+
+        try:
+            info = rpc("initialize", protocolVersion="2025-06-18", capabilities={},
+                       clientInfo={"name": "Fixture", "version": "1"})
+            self.assertEqual(info["serverInfo"]["name"], "grove")
+            proc.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+            self.assertIn("grove_action", [tool["name"] for tool in rpc("tools/list")["tools"]])
+            yield call
+        finally:
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                self.fail("MCP did not exit on EOF")
+        self.assertEqual(proc.returncode, 0)
+
+    def test_close_keeps_pending_request_until_cancelled(self):
+        panel = self.api("dialog", dialog="connect")
+        self.assertIsNone(panel["pairing"])
+        invitation = self.api("pair")["pairing"]
+        self.api("connect", name="Fixture", code=invitation["code"])
+        self.api("dialog", dialog="")
+        reopened = self.api("dialog", dialog="connect")
+        self.assertTrue(reopened["pairing"]["code"] == invitation["code"])
+        self.assertEqual(reopened["pairing"]["name"], "Fixture")
+        self.api("cancel_pair", expected_version=reopened["version"])
+        state = self.api("state")
+        self.assertIsNone(state["pairing"])
+        self.assertEqual(state["agents"], [])
+        self.assertEqual(state["dialog"], "")
+
+    def test_approve_edit_disconnect_and_return(self):
+        refs = self.git("show-ref", "--heads")
+        self.api("branch", branch="canopy")
+        for before, after in [("seed", "oak"), ("oak", "oak tree")]:
+            self.api("dialog", dialog="connect")
+            code = self.api("pair")["pairing"]["code"]
+            pending = self.api("connect", name="Fixture", code=code)
+            self.assertTrue(pending["pending"])
+            request = self.api("state")
+            self.assertEqual(request["pairing"]["name"], "Fixture")
+            self.assertTrue(request["pairing"]["code"] == code)
+            self.assertEqual(request["agents"], [])
+            with self.agent(pending["token"]) as call:
+                call("state", denied=True)
+                approved = self.api("approve", code=code, expected_version=request["version"])
+                self.assertEqual(approved["dialog"], "")
+                self.assertIsNone(approved["pairing"])
+                self.assertEqual([a["name"] for a in approved["agents"]], ["Fixture"])
+                view = call("state")
+                self.assertEqual(view["branch"], "canopy")
+                note = call("open", path="note.txt", expected_version=view["version"])
+                self.assertEqual(note["content"], before)
+                edit = call("edit", path=note["path"], head=note["head"], body=after,
+                            expected_version=note["version"])
+                self.assertTrue(edit["edited"])
+                panel = self.api("dialog", dialog="connect")
+                self.api("revoke", id=panel["agents"][0]["id"], expected_version=panel["version"])
+                call("state", denied=True)
+
+            self.api("dialog", dialog="")
+            reopened = self.api("open", path="note.txt")
+            self.assertEqual(reopened["agents"], [])
+            self.assertEqual(reopened["branch"], "canopy")
+            self.assertEqual(reopened["content"], after)
+            self.assertEqual(self.file.read_bytes(), b"seed")
+            self.assertEqual(self.git("branch", "--show-current").strip(), b"main")
+            self.assertEqual(self.git("show-ref", "--heads"), refs)
+            self.assertEqual(self.git("status", "--porcelain"), b"")
+
+        self.api("branch", branch="main")
+        self.assertEqual(self.api("open", path="note.txt")["content"], "seed")
 
 
 if __name__ == "__main__":

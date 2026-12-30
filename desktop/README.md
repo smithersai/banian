@@ -4,6 +4,8 @@ Open **Banian.app**, use **Choose a folder**, and select the root of an existing
 
 If your editor has uncommitted changes on disk, Banian still starts from the Git commit. ⌘S saves a private edit in Banian. To find it again, reopen the same checkout and branch with the same Banian data folder. Your working file keeps its own contents.
 
+You can work without an agent. Before [connecting a local agent](PAIRING.md), review what it can read and change across the project and how to end access.
+
 The app links the Zig core and includes a local CLI. There is no server to start. It reads Git commits and stores workspace state under `~/.grove` by default. Use a private absolute directory for `GROVE_HOME` when testing. An error about the data folder means Banian could not verify that it is private and belongs to you.
 
 ## Product reference
