@@ -1,4 +1,4 @@
-# Banian
+# <img src="web/art/banian.png" width="40" height="40" alt="" align="middle"> Banian
 
 [banian.ai](https://banian.ai/) · [Workspace](https://banian.ai/app/) · [Guides](https://banian.ai/docs/)
 
