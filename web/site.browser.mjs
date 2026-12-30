@@ -70,6 +70,8 @@ async function open(t, { freezeTime, ...options } = {}, path = "/") {
 }
 
 test("every Banian page previews its own address and Banian artwork", async () => {
+  const titles = new Set()
+  const summaries = new Set()
   const image = "https://banian.ai/og.png"
   const response = await fetch(origin + new URL(image).pathname)
   assert.equal(response.status, 200)
@@ -80,7 +82,16 @@ test("every Banian page previews its own address and Banian artwork", async () =
     if (!path.endsWith("/")) continue
     const url = "https://banian.ai" + path
     assert.doesNotMatch(html, /Smithers Trees|<title>[^<]*Grove/i)
-    assert.match(html, /<title>[^<]*Banian/)
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
+    const summary = html.match(/<meta name="description" content="([^"]+)">/)?.[1]
+    assert.match(title, /Banian/, path)
+    assert.ok(summary?.trim(), path)
+    assert.ok(!titles.has(title), `Duplicate title at ${path}`)
+    assert.ok(!summaries.has(summary), `Duplicate description at ${path}`)
+    titles.add(title)
+    summaries.add(summary)
+    assert.ok(html.includes(`<meta property="og:title" content="${title}">`), path)
+    assert.ok(html.includes(`<meta property="og:description" content="${summary}">`), path)
     assert.match(html, /property="og:image:alt" content="Banian /)
     assert.ok(html.includes(`<link rel="canonical" href="${url}">`), path)
     assert.ok(html.includes(`<meta property="og:url" content="${url}">`), path)
@@ -88,6 +99,23 @@ test("every Banian page previews its own address and Banian artwork", async () =
     assert.ok(html.includes(`<meta name="twitter:image" content="${image}">`), path)
     assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), path)
   }
+})
+
+test("the sitemap lists the homepage and every guide exactly once at their canonical URLs", async t => {
+  const p = await open(t, { javaScriptEnabled: false }, "/docs/")
+  const urls = await p.evaluate(xml => {
+    const doc = new DOMParser().parseFromString(xml, "application/xml")
+    if (doc.documentElement.namespaceURI !== "http://www.sitemaps.org/schemas/sitemap/0.9") {
+      throw new Error("Invalid sitemap XML or namespace")
+    }
+    return [...doc.querySelectorAll("urlset > url > loc")].map(loc => loc.textContent)
+  }, read("dist/sitemap.xml"))
+  const expected = [...files.keys()].filter(path => path === "/" || path.startsWith("/docs/"))
+  assert.equal(expected.length, documents.length + 1)
+  assert.deepEqual(urls.sort(), expected.map(path => "https://banian.ai" + path).sort())
+  for (const path of expected) assert.doesNotMatch(files.get(path), /name="robots" content="noindex"/, path)
+  for (const path of ["app", "components"]) assert.match(read(`dist/${path}/index.html`), /name="robots" content="noindex"/)
+  assert.equal(read("dist/robots.txt"), "Sitemap: https://banian.ai/sitemap.xml")
 })
 
 test("the painted walkthrough includes both modes, the comparison and the agent guide without JavaScript", async t => {

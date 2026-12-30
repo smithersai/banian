@@ -4,7 +4,7 @@ import { asset, deviceHead, previewHead, fontFamilies, slugify, layers, Markdown
 import { branchArrow } from "./controls.mjs"
 import { diagrams } from "./diagrams.mjs"
 import { agentGuide } from "./agent.mjs"
-import { description, lead, prompt, read, title } from "./content.mjs"
+import { description, guidePreviews, lead, prompt, read, title } from "./content.mjs"
 import { connectPanel, cover, icons, story } from "./story.mjs"
 
 // Blend chestnut into warm colors only. Cool greens and the pond pass through.
@@ -18,7 +18,8 @@ const bark = `<svg aria-hidden="true" width="0" height="0" style="position:absol
 const tree = read("tree.svg")
 const productRepo = "https://github.com/smithersai/banian"
 const link = (h, href, text) => h.a.attr("href", href).children(text)
-const card = "https://banian.ai/og.png"
+const origin = "https://banian.ai"
+const card = origin + "/og.png"
 const cardAlt = "Banian · Give each agent a folder without copying the whole repo."
 const here = import.meta.dirname
 const docs = join(here, "../docs")
@@ -62,7 +63,7 @@ async function page(name, summary, view, path = "/") {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${deviceHead}
 ${guide ? "" : '<link rel="alternate" type="text/markdown" title="Banian for coding agents" href="/llms.txt"><meta name="referrer" content="no-referrer">'}
-${previewHead(name, summary, "https://banian.ai" + path, card, cardAlt)}
+${previewHead(name, summary, origin + path, card, cardAlt)}
 ${fontFamilies.map(family => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${family}.woff2" crossorigin>`).join("\n")}
 <link rel="icon" href="/favicon.svg">
 ${guide ? "" : ["normal", "italic"].map(style => `<link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-${style}.woff2" crossorigin>`).join("\n")}
@@ -133,8 +134,10 @@ export async function build() {
     .map(file => [file, file === "README.md" ? "Overview" : labels.get(file) ?? file])
   for (const [file] of guides) {
     const source = read("../docs/" + file)
-    const name = source.match(/^# (.+)/m)?.[1] ?? "Docs"
-    pages.set(route(file), await page(name + " | Banian docs", description, h => article(h, source, file, guides), route(file)))
+    const preview = guidePreviews[file]
+    if (!preview) throw new Error(`Add a guide preview for ${file} in web/content.mjs`)
+    const path = route(file)
+    pages.set(path, await page(preview.title + " | Banian docs", preview.description, h => article(h, source, file, guides), path))
   }
   return pages
 }
@@ -148,6 +151,15 @@ if (import.meta.main) {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, html)
   }
+  // Only the homepage and public guides are indexable. Keep the workspace and gallery out.
+  const urls = [...pages.keys()].sort().map(path =>
+    `  <url><loc>${new URL(path, origin).href.replaceAll("&", "&amp;")}</loc></url>`)
+  writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join("\n")}
+</urlset>
+`)
+  writeFileSync(join(out, "robots.txt"), `Sitemap: ${origin}/sitemap.xml\n`)
   mkdirSync(join(out, "app"), { recursive: true })
   writeFileSync(join(out, "app/index.html"), pages.get("/").replace("<head>", '<head><meta name="robots" content="noindex">'))
   for (const asset of ["workspace.mjs", "browser.mjs", "storage.mjs", "controls.mjs", "github.mjs"]) {

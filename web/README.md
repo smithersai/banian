@@ -39,6 +39,12 @@ Only the manual quickstart installs the pinned revision in `content.mjs`. Before
 
 The docs share the [local theme](./theme) shell and typography. Screenshots go to `screenshots/`, which is not committed.
 
+Give each new guide a distinct title and description in `guidePreviews` in [content.mjs](content.mjs).
+The static build uses them for the page and its Open Graph preview. It lists the canonical homepage
+and guides in `web/dist/sitemap.xml` and writes the sitemap address to `web/dist/robots.txt`.
+After `npm run build`, check both files locally. The workspace and component gallery stay out of
+the sitemap. Generation needs no network, account or visitor data.
+
 [Banian](https://banian.ai) deploys via [alchemy.run.ts](alchemy.run.ts) with
 `TREES_SITE_DOMAIN=banian.ai`. The same Worker serves www.banian.ai, grovefs.org, www.grovefs.org
 and trees.smithers.sh. Keep the Worker and stack IDs stable. Preserve the original
