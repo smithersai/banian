@@ -56,3 +56,44 @@ export async function github(path, signal, file = false) {
   if (!response.ok) throw new WorkspaceError(failure(response, data, file))
   return data
 }
+
+// GitHub paths can share a blob. Only reuse bytes within this import, and
+// only once the editor confirms that a preview is readable and still current.
+export function githubFiles(name, tree) {
+  const files = new Map()
+  const recent = new Map()
+  for (const { type, path, sha, size } of tree) {
+    if (type !== "blob") continue
+    if (!sha || typeof sha !== "string") {
+      throw new WorkspaceError("GitHub didn’t return a complete file list. Retry the import or choose a local folder.")
+    }
+    files.set(path, {
+      size, sha,
+      async arrayBuffer(signal) {
+        let bytes = recent.get(sha)
+        if (!bytes) {
+          const blob = await github(name + "/git/blobs/" + encodeURIComponent(sha), signal, true)
+          if (typeof blob?.content !== "string" || (blob.encoding && blob.encoding !== "base64")) {
+            throw new WorkspaceError("GitHub didn’t return the file bytes. Try again. Your edits remain in this tab.")
+          }
+          bytes = Uint8Array.from(atob(blob.content), c => c.charCodeAt(0)).buffer
+          if ((blob.sha != null && blob.sha !== sha) || (blob.size != null && blob.size !== bytes.byteLength)) {
+            throw new WorkspaceError("GitHub returned inconsistent file data. Try again. Your edits remain in this tab.")
+          }
+        }
+        if (size != null && size !== bytes.byteLength) {
+          throw new WorkspaceError("The file size doesn’t match GitHub’s file list. Try again. Your edits remain in this tab.")
+        }
+        return bytes
+      },
+      remember(bytes) {
+        // Each successful source preview is at most 1 MB. Evict the least
+        // recently viewed blob, never a fork snapshot or a user edit.
+        recent.delete(sha)
+        recent.set(sha, bytes)
+        if (recent.size > 16) recent.delete(recent.keys().next().value)
+      }
+    })
+  }
+  return files
+}

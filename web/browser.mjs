@@ -1,4 +1,4 @@
-import { github, WorkspaceError } from "./github.mjs"
+import { github, githubFiles, WorkspaceError } from "./github.mjs"
 import { Storage } from "./storage.mjs"
 import { button, disclosure, el, empty, fileRow, input, selector, setFileEdited, storageMeter, validation } from "./controls.mjs"
 
@@ -111,21 +111,7 @@ export function mount(root, branchExport) {
       if (request.signal.aborted) return
       if (data?.truncated) throw new WorkspaceError("This tree exceeds GitHub’s limit. Choose its local folder instead.")
       if (!Array.isArray(data?.tree)) throw new WorkspaceError("GitHub didn’t return a file list. Retry the import or choose a local folder.")
-      const files = new Map()
-      for (const entry of data.tree) {
-        if (entry.type !== "blob") continue
-        files.set(entry.path, {
-          size: entry.size, sha: entry.sha,
-          async arrayBuffer(signal) {
-            const blob = await github(name + "/git/blobs/" + encodeURIComponent(entry.sha), signal, true)
-            if (typeof blob?.content !== "string" || (blob.encoding && blob.encoding !== "base64")) {
-              throw new WorkspaceError("GitHub didn’t return the file bytes. Try again. Your edits remain in this tab.")
-            }
-            return Uint8Array.from(atob(blob.content), c => c.charCodeAt(0)).buffer
-          }
-        })
-      }
-      workspace(name, branch, files, true)
+      workspace(name, branch, githubFiles(name, data.tree), true)
     } catch (error) {
       if (!request.signal.aborted) notice.textContent = error instanceof WorkspaceError ? error.message :
         "Banian couldn’t read the repository details. Retry the import or choose a local folder."
@@ -305,6 +291,7 @@ export function mount(root, branchExport) {
         version = textVersion(bytes)
         const text = version.text
         if (text.includes("\x00")) return issue("This file contains binary data. Select a UTF-8 text file.")
+        file.remember?.(bytes)
         readStatus.textContent = ""
         editor.value = text
         if (!edits.has(file)) preview = { file, bytes }

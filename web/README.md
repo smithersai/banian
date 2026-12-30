@@ -297,7 +297,11 @@ When you fork, switch branches or edit an open text file, Banian keeps its loade
 
 To check, fork with `guide/README.md` open. Edit `api/README.md` on the fork, then change the same file outside Banian. The parent should show the original API text and the fork should show your edit. Extract each branch ZIP separately and check both README paths. The outside change should remain on disk.
 
-**Choose a folder** uses a browser picker and reads previews locally. **Advanced** sends the chosen repository name and tree and blob requests directly to GitHub without credentials. Its tree and new blob reads need network access. Files already replaced by edits are in-memory blobs. The browser never pushes those changes. A failed preview can be retried without reimporting the project. Avoid reloading a tab with edits.
+**Choose a folder** reads previews locally. **Advanced** sends the public repository name and requests the tree and selected files directly from GitHub without credentials. Banian never pushes your edits.
+
+An open GitHub workspace keeps the 16 most recently previewed text versions in memory. Two paths pointing to the same Git blob share one copy until edited. You can switch back to either path offline. Unread or evicted versions need a connection unless an edit or branch snapshot already holds the bytes. Closing the project or reloading drops the previews. Download your edits first.
+
+If the returned version or byte count disagrees with GitHub’s metadata, editing and download stay disabled for that file. Select **Try again** without reimporting. To verify, run `npx playwright test --config web/playwright.config.mjs github-preview.spec.mjs` after building. This uses simulated responses and requires no GitHub account.
 
 [github.mjs](github.mjs) distinguishes network, request limits, public visibility and service errors. Display only known causes. GitHub may return a 404 for a repository unavailable to anonymous users. Show the later applicable reset or retry time in local time when exposed. Never copy a response body into the page. The tests in github.test.mjs and workspace.spec.mjs simulate failed public requests and lost local access, then check retry, privacy and intact edits.
 
@@ -309,7 +313,7 @@ For every feature, explain connectivity and data use before opt-in. Document the
 | --- | --- | --- |
 | Browser shell and component gallery | Static page and asset requests on first load. Production hosting may also collect page performance metrics. | Load /app/ first. No offline cold start is promised. Run components.spec.mjs and workspace.spec.mjs. |
 | User-selected folder, edits, forks, storage meter and individual downloads | No selected files, edits, paths or totals sent by Banian | Work in the loaded tab without login or pairing. Check folder selection, failed local reads and edits offline. Save downloads before reloading. |
-| Optional public GitHub import | Anonymous owner, repository, tree and selected blob requests directly to GitHub. No edits or Banian credential. | Network needed for new reads. Mock access denial, throttling, missing sizes and recovery in workspace.spec.mjs. |
+| Optional public GitHub import | Anonymous owner, repository, tree and selected blob requests directly to GitHub. No edits or Banian credential. | Network needed for new reads. Check offline reuse, retry and import isolation in github-preview.spec.mjs and access failures in workspace.spec.mjs. |
 | Agent on this computer | After downloading the helper, the only Banian pairing traffic is between the same machine's tab and stdio helper. No model is bundled. | Requires a trusted desktop, Bun, a local MCP client and browser loopback permission. Test with local.spec.mjs. No cloud fallback. |
 | Banian Cloud pairing | Banian handles hosted invitations, OAuth, tab state and guide actions. Repo estimate labels and sizes require separate permission. | Needs the relay and sign-in. The open workspace remains usable when disconnected. Run pairing.browser.mjs and pairing.spec.mjs with local credentials. |
 | Agent or model provider | An external provider may receive conversation and tool context under the client's settings. | Choose a fully local agent and model for offline inference. Pairing tests use a local client without a model. |
