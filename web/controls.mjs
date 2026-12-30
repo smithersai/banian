@@ -219,10 +219,27 @@ export function empty(text) {
   node.append(icon("leaf"), text)
   return node
 }
-export function fileRow(path, click) {
+export function fileRow(path, click, edited = false) {
   const node = button(path, click, "g-file", { variant: "quiet", mark: "file" })
   node.title = path
+  if (edited) setFileEdited(node, true)
   return node
+}
+export function setFileEdited(row, edited) {
+  const existing = row.querySelector(".g-edited")
+  if (!!existing === edited) return
+  if (edited) {
+    const mark = el("small", "Edited", "g-edited")
+    mark.id = id()
+    // Keep the path as the stable name for keyboard and voice navigation.
+    row.setAttribute("aria-label", row.title)
+    row.setAttribute("aria-describedby", mark.id)
+    row.append(mark)
+  } else {
+    existing.remove()
+    row.removeAttribute("aria-label")
+    row.removeAttribute("aria-describedby")
+  }
 }
 export function table(label, headings, rows) {
   const node = el("table", null, "g-table")

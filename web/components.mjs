@@ -114,14 +114,14 @@ search.oninput = () => {
       rows.querySelector("[aria-current]")?.removeAttribute("aria-current")
       row.setAttribute("aria-current", "true")
       detail.textContent = path + " selected"
-    })
+    }, path === "src/branches.mjs")
     rows.append(row)
   }
   if (!rows.childElementCount) rows.append(empty("No matching files."))
 }
 search.oninput()
 group("files", "Files & tables", "Filter the sample list or select a file. Cards collect controls that belong to the same task.",
-  panel("Search and file rows", search, rows, detail, api('input("Find a file", { type: "search" }) · fileRow(path, onSelect)')),
+  panel("Search and file rows", search, rows, detail, api('input("Find a file", { type: "search" }) · fileRow(path, onSelect, edited)')),
   panel("Branch table", table("Sample branches", ["Branch", "Files", "Size"], [["main", "3", "640 B"], ["canopy", "4", "768 B"]]),
     api("table(label, headings, rows)")))
 

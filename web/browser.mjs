@@ -1,6 +1,6 @@
 import { github, WorkspaceError } from "./github.mjs"
 import { Storage } from "./storage.mjs"
-import { button, disclosure, el, empty, fileRow, input, selector, storageMeter, validation } from "./controls.mjs"
+import { button, disclosure, el, empty, fileRow, input, selector, setFileEdited, storageMeter, validation } from "./controls.mjs"
 
 // A textarea exposes LF even when the file uses CRLF or CR. Keep the original
 // separators outside the editor so editing a word doesn't rewrite other lines.
@@ -170,7 +170,12 @@ export function mount(root, branchExport) {
     const side = el("div", "", "tree-pane")
     side.append(search, list)
     const pane = el("div", "", "source-pane")
+    const heading = el("div", "", "file-heading")
     const title = el("strong", "Select a file")
+    title.id = "file-path"
+    const branchLabel = el("span")
+    branchLabel.id = "file-branch"
+    heading.append(title, branchLabel)
     const editor = el("textarea", null, "g-input")
     editor.spellcheck = false
     editor.setAttribute("aria-label", "File content")
@@ -190,12 +195,13 @@ export function mount(root, branchExport) {
         branch, files: copies.get(branch),
         read: file => displayed?.file === file ? displayed.bytes : snapshots.get(file) ?? file.arrayBuffer()
       }
-    })
+    }, branchLabel.id)
     // Keep the original bytes and displayed text only for changed paths. A fork inherits any
     // edits, but reverting one branch must not clear another branch's warning.
     const originals = new Map([[branch, new Map()]])
     let original
     const saveStatus = el("span", "", "save-status")
+    saveStatus.id = "file-guidance"
     saveStatus.setAttribute("role", "status")
     const saveHint = "Edits stay in this tab. Download this file to keep a copy."
     function warnBeforeLeaving(event) {
@@ -250,6 +256,9 @@ export function mount(root, branchExport) {
       saveStatus.textContent = "Check your downloads. If the file is missing, try again."
       setTimeout(() => URL.revokeObjectURL(link.href), 3000)
     })
+    for (const control of [editor, download]) {
+      control.setAttribute("aria-describedby", [title.id, branchLabel.id, saveStatus.id].join(" "))
+    }
     download.disabled = true
     const downloadBar = el("div", "", "download-bar")
     downloadBar.append(saveStatus, download)
@@ -312,6 +321,7 @@ export function mount(root, branchExport) {
       pinPreview()
       preview = null
       const changed = originals.get(branch)
+      const wasEdited = changed.has(current)
       const reverted = editor.value === original.text
       if (reverted) {
         // A branch switch may have reopened an edit with fewer separators.
@@ -321,11 +331,15 @@ export function mount(root, branchExport) {
           window.removeEventListener("beforeunload", warnBeforeLeaving)
         }
       } else {
-        if (!changed.has(current)) {
+        if (!wasEdited) {
           changed.set(current, original)
           window.addEventListener("beforeunload", warnBeforeLeaving)
         }
         if (saveStatus.textContent !== saveHint) saveStatus.textContent = saveHint
+      }
+      if (wasEdited !== changed.has(current)) {
+        const row = list.querySelector("[aria-current]")
+        if (row) setFileEdited(row, !reverted)
       }
       const files = copies.get(branch)
       const next = version.edit(editor.value, editor.selectionEnd)
@@ -344,7 +358,7 @@ export function mount(root, branchExport) {
           list.append(empty("Search to narrow these results."))
           break
         }
-        const item = fileRow(path, () => readFile(path))
+        const item = fileRow(path, () => readFile(path), originals.get(branch).has(path))
         if (path === current) item.setAttribute("aria-current", "true")
         list.append(item)
       }
@@ -354,6 +368,7 @@ export function mount(root, branchExport) {
       archive?.reset()
       branches.replaceChildren(...Array.from(copies.keys(), value => new Option(value, value)))
       branches.value = branch
+      branchLabel.textContent = "Branch " + branch
       usage()
       paths()
       if (current) {
@@ -377,7 +392,7 @@ export function mount(root, branchExport) {
       fork.hidden = !fork.hidden
       if (!fork.hidden) field.focus()
     }))
-    pane.append(title, readStatus, retry, editor, downloadBar)
+    pane.append(heading, readStatus, retry, editor, downloadBar)
     if (archive) bar.append(archive.bar)
     desk.append(bar, fork)
     if (!meter) {

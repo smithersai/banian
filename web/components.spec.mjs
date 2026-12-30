@@ -102,6 +102,9 @@ test("gallery supports keyboard activation, validation, selectors, navigation an
 test("phone gallery uses illustrative files, meter, progress and recovery without uploads", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto("/components/#files")
+  const edited = button(page, "src/branches.mjs")
+  await expect(edited).toHaveAccessibleDescription("Edited")
+  await expect(edited.getByText("Edited")).toBeVisible()
   const calls = []
   page.on("request", request => {
     if (request.url().includes("api.github.com") || /\/api\/|\/mcp/.test(request.url())) calls.push(request.method())

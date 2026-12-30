@@ -25,6 +25,14 @@ To check offline, load `/app/` and disconnect. Choose a disposable folder with o
 
 Repeat with forced colors enabled. The workspace and gallery introduction use the system canvas in place of artwork. File icons use the system button text color. Turn forced colors off to restore the artwork.
 
+## File and branch identity
+
+**File content** and **Download file** share the visible path, branch and current save guidance as their accessible description. **Download branch ZIP** identifies the branch and the scope of the archive. Keep these control names stable as the selection changes.
+
+Use `fileRow(path, onSelect, edited)` to show **Edited** beside paths changed in this tab. Update the current row with `setFileEdited(row, edited)`. A fork inherits its parent's edits. Restoring the imported text clears the mark in that branch. A download attempt leaves the mark in place because the browser cannot confirm a save.
+
+To verify offline, load the workspace, disconnect and choose a disposable folder containing `guide/README.md` and `api/README.md`. Fork a branch and edit both files. Filter by folder, switch branches and revert one edit. Check each path, branch and mark visually and with a screen reader. The labels use in-tab state and require no account or network access.
+
 ## Usage
 
 ```js

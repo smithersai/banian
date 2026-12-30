@@ -3,14 +3,14 @@ import { button, el } from "./controls.mjs"
 
 // Keep the archive separate from the editor and never download a partial tree.
 // A stored ZIP needs room for both the input bytes and the resulting archive.
-export function branchExport(count, selected) {
+export function branchExport(count, selected, branchLabel) {
   const bar = el("div", "", "branch-export")
   const scope = el("span", `${count} ${count === 1 ? "file" : "files"} in this branch. Includes hidden files except .git.`)
   scope.id = "branch-scope"
   const status = el("span")
   status.setAttribute("role", "status")
   const download = button("Download branch ZIP", start)
-  download.setAttribute("aria-describedby", scope.id)
+  download.setAttribute("aria-describedby", [branchLabel, scope.id].filter(Boolean).join(" "))
   bar.append(download, scope, status)
 
   let generation = 0

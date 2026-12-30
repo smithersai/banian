@@ -30,11 +30,19 @@
 .branch-export [role=status] { color: var(--grove-ink) }
 .branch-export [role=status]:empty { display: none }
 
-.tree-pane, .source-pane { display:flex; flex-direction: column; gap: 8px; min-width: 0; height: 60svh }
+.tree-pane, .source-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.tree-pane { height: 60svh }
+/* Let long names expand the workspace instead of clipping the download control. */
+.source-pane { min-height: 60svh }
 #workspace .tree-pane input { flex: none; width: 100% }
 #workspace .paths { overflow-y: auto }
-.source-pane strong { overflow-wrap: anywhere; font: 520 14px/1.5 var(--mono) }
-#workspace .source-pane textarea { resize: none; flex: 1; min-height: 0; font: 13px/1.6 var(--mono); tab-size: 2 }
+.file-heading {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--grove-gap);
+  overflow-wrap: anywhere; font: 520 14px/1.5 var(--mono)
+}
+.file-heading strong { font: inherit }
+.file-heading span { color: var(--grove-sage); font: 510 14px/1.5 var(--sans) }
+#workspace .source-pane textarea { resize: none; flex: 1; min-height: 96px; font: 13px/1.6 var(--mono); tab-size: 2 }
 .source-pane button { align-self: flex-end }
 .download-bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap }
 .download-bar button { flex: none; margin-left: auto }
@@ -53,7 +61,6 @@
 #workspace .read-status, #workspace .desk [role=status] { color: #ffebc3; font-size: 15px; text-wrap: pretty }
 #workspace .read-status { margin: 5px 0; line-height: 1.45 }
 #workspace .source-pane:has(.read-status:not(:empty)) textarea { display: none }
-#workspace .source-pane { overflow: auto }
 #workspace .source-pane :is(.g-input, .g-button):focus-visible { outline-offset: var(--grove-focus-inset) }
 @media (forced-colors: active) {
   /* Browsers can keep URL images behind system-colored borders and focus rings. */
