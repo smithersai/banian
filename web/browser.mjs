@@ -107,6 +107,7 @@ export function mount(root) {
     }
     notice.textContent = ""
     const copies = new Map([[branch, files]])
+    const edits = new WeakSet()
     const desk = el("div", "", "worktree-desk")
     const bar = el("div", "", "branch-bar")
     const branches = selector("Select branch")
@@ -188,7 +189,9 @@ export function mount(root) {
         retry.hidden = !retryable
       }
       const large = "Preview supports files up to 1 MB. Select a smaller file."
-      if (file.size > 1_000_000) return issue(large)
+      // Limit imported previews, never a version the user already edited in this tab.
+      const limit = edits.has(file) ? Infinity : 1_000_000
+      if (file.size > limit) return issue(large)
       readStatus.textContent = "Opening file…"
       let bytes
       try {
@@ -200,7 +203,7 @@ export function mount(root) {
         return issue(message, true)
       }
       if (index !== reading) return
-      if (bytes.byteLength > 1_000_000) return issue(large)
+      if (bytes.byteLength > limit) return issue(large)
       if (!git) void identify(file, bytes)
       try {
         const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
@@ -215,6 +218,7 @@ export function mount(root) {
     editor.oninput = () => {
       const files = copies.get(branch)
       const next = new Blob([editor.value])
+      edits.add(next)
       storage.replace(branch, files.get(current), next)
       files.set(current, next)
       void identify(next)
