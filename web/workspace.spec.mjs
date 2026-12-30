@@ -57,21 +57,60 @@ test("folder picker and public repo disclosure work with keyboard on desktop and
   expect(requests).toEqual([])
 })
 
-test("offline folder import, nested forks, UTF-8 accounting, download and discard", async ({ page, context, baseURL }, info) => {
+async function guardLocalTraffic(context, baseURL, markers) {
   const requests = []
-  page.on("request", request => {
+  // Playwright routes only the first request in a redirect chain.
+  context.on("request", request => {
+    if (request.redirectedFrom()) requests.push({ type: "redirect" })
+  })
+  await context.routeWebSocket(/.*/, socket => {
+    requests.push({ type: "websocket" })
+    return socket.close()
+  })
+  await context.route("**/*", route => {
+    const request = route.request()
     const url = new URL(request.url())
-    if (url.protocol === "blob:") return
-    const localGet = url.origin === baseURL && request.method() === "GET"
+    const type = request.resourceType()
+    // A same-origin GET can still look up an account or start a service.
+    const asset = url.origin === baseURL && request.method() === "GET" && !url.search &&
+      ["document", "script", "stylesheet", "image", "font"].includes(type) &&
+      /^\/(app\/|app\/[\w-]+\.(css|mjs)|art\/[\w-]+\.webp|fonts\/[\w-]+\.woff2|[\w-]+\.svg)?$/.test(url.pathname)
     // Cloudflare adds the performance beacon on the live site only. Keep
     // checking its payload as well as ordinary app traffic for fixture data.
     const beacon = baseURL === "https://banian.ai" && (
       (url.origin === "https://static.cloudflareinsights.com" && url.pathname.startsWith("/beacon.min.js/") && request.method() === "GET") ||
       (url.origin === baseURL && url.pathname === "/cdn-cgi/rum" && request.method() === "POST"))
-    const includesFile = ["src/note.txt", ".git/config", "local-only", "🌱"].some(value =>
-      request.url().includes(encodeURIComponent(value)) || request.postData()?.includes(value))
-    if (includesFile || !(localGet || beacon)) requests.push({ method: request.method(), host: url.host, includesFile })
+    const includesFile = markers.some(value => [value, encodeURIComponent(value)].some(marker =>
+      request.url().includes(marker) || request.postData()?.includes(marker)))
+    if (!includesFile && (asset || beacon)) return route.continue()
+    requests.push({ method: request.method(), type, includesFile })
+    return route.abort()
   })
+  return requests
+}
+
+test("signed-out homepage to local export needs no account, billing or pairing calls", async ({ page, context, baseURL }, info) => {
+  const requests = await guardLocalTraffic(context, baseURL, ["trial.txt", "trial-source", "trial-edit"])
+  await page.goto("/")
+  await page.getByRole("button", { name: "Connect agent" }).first().click()
+  await page.getByRole("button", { name: /Open workspace without an agent/ }).click()
+  await checkWelcome(page)
+  // Stay online to catch calls that would be skipped in offline mode.
+  const root = await choose(page, info, { "trial.txt": "trial-source" })
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("trial-source")
+  await fork(page, "trial")
+  await editor.fill("trial-edit")
+  const downloaded = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download file" }).click()
+  const file = await downloaded
+  expect(await readFile(await file.path(), "utf8")).toBe("trial-edit")
+  expect(await readFile(join(root, "trial.txt"), "utf8")).toBe("trial-source")
+  expect(requests).toEqual([])
+})
+
+test("offline folder import, nested forks, UTF-8 accounting, download and discard", async ({ page, context, baseURL }, info) => {
+  const requests = await guardLocalTraffic(context, baseURL, ["src/note.txt", ".git/config", "local-only", "🌱"])
   await page.goto("/app/")
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible()
   await expect(page.locator("#back-home")).toContainText("Back to Banian")
@@ -128,11 +167,11 @@ test("offline folder import, nested forks, UTF-8 accounting, download and discar
   await expect(stats).toHaveText("No project open")
   await expect(page.locator("#storage dd")).toHaveText(["", "", "", "", ""])
   await expect(page.getByRole("button", { name: "Choose a folder" })).toBeEnabled()
-  expect(requests).toEqual([])
   await context.setOffline(false)
   await page.reload()
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible()
   await expect(branch).toHaveCount(0)
+  expect(requests).toEqual([])
 })
 
 test("mobile search, empty folders, limits and duplicate branch recovery", async ({ page }, info) => {

@@ -65,6 +65,12 @@ repositories. Chromium tests cover the homepage, pairing and browser workspace.
 They use a local Worker, temporary signing keys and disposable files. The workspace
 tests control GitHub responses to reproduce delays and errors without network access.
 
+The signed-out test follows **Connect agent** → **Open workspace without an agent**
+and exports a local edit while online. The direct workspace test goes offline after
+loading and reconnects for a reload. Both check for unexpected HTTP requests and
+WebSockets, including same-origin account, billing and pairing calls. The live
+checks allow Cloudflare performance reporting and check it for fixture markers.
+
 After a build, run just the Playwright specs with the first command below. The
 second explicitly targets the public workspace for a post-deploy check. It uses
 synthetic files and skips pairing. Neither command needs a live account.
