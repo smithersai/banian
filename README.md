@@ -15,6 +15,8 @@ Browser edits stay in this tab. To keep `oak`, switch back to `canopy` and click
 
 ## Source
 
-[Web](https://github.com/smithersai/smithers/tree/main/packages/fs/site) · [Mac](https://github.com/smithersai/hub/tree/main/grove/desktop) · [SFS](https://github.com/smithersai/sfs/tree/main/src) · [Docs](https://grovefs.org/docs/)
+- [Web](web) holds the website, browser workspace, [components](web/CONTROLS.md), pairing Worker and [public guides](docs).
+- [Desktop](desktop) is the native macOS client in Rust and GPUI. Both clients use the artwork in [web](web/art).
+- [Hub](https://github.com/smithersai/hub) provides the Git backend and the Zig core linked into the Mac app. [SFS](https://github.com/smithersai/sfs) is a standalone filesystem library. Neither UI requires a running Hub service or an SFS mount to open local files.
 
-[MIT](LICENSE) covers this repository. Each linked project keeps its own license.
+See [development](DEVELOPMENT.md) for builds, checks and upgrades. [MIT](LICENSE) covers Grove. See [notices](NOTICES.md) for source and font licenses.

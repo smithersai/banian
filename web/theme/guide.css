@@ -1,0 +1,93 @@
+.guide { width: min(1100px, 90%); line-height: 1.62 }
+.prompt {
+  display: grid;
+  gap: 15px;
+  margin-top: 11px;
+  max-width: 680px;
+  background: var(--panel);
+  color: var(--on-panel);
+  padding: 18px;
+  border-radius: var(--r-1);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.panel-action {
+  background: var(--signal);
+  color: var(--on-signal);
+  border: 0;
+  padding: var(--space-3) var(--space-4);
+  gap: 8px;
+  border-radius: var(--r-1);
+  font: bold 14px var(--sans);
+  cursor: pointer;
+  justify-self: start;
+  min-height: var(--target);
+}
+.panel-action:hover { background: color-mix(in srgb, var(--signal) 82%, #ffb800) }
+.docs { margin: 40px 0; overflow-wrap: anywhere }
+.docs h1 { font-size: clamp(29px, 4vw, 40px) }
+.docs h2, .docs h3 { margin-top: 32px }
+.docs p { margin: 16px 0 }
+.docs pre, .docs blockquote {
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--r-1);
+  background: var(--panel);
+  color: var(--on-panel);
+  margin: 16px 0;
+  user-select: all;
+}
+.docs blockquote p { margin: 0 }
+.docs table { display: block; overflow: auto; font-size: 15px }
+.docs td, .docs th { text-align: left; vertical-align: top; padding-right: 14px; font-weight: 400 }
+.docs th { font-weight: 600 }
+.reader { display: grid; grid-template-columns: minmax(0, 1fr) 222px; gap: clamp(36px, 6vw, 84px); align-items: start; margin: 52px 0 88px }
+.reader .docs { min-width: 0; margin: 0 }
+.docs h1 { max-width: 26ch; text-wrap: balance; line-height: 1.1; letter-spacing: -.045em; margin: 0 0 22px }
+.docs h2[id] { margin: 2em 0 .65em; font-size: clamp(22px, 2.4vw, 26px); letter-spacing: -.035em; line-height: 1.2 }
+.docs h3 { font-size: 19px; line-height: 1.3; letter-spacing: -.02em }
+.docs :is(h2,h3,h4) { scroll-margin-top: 26px; text-wrap: pretty }
+.docs :is(p,ul,ol) { max-width: 68ch; color: var(--lead) }
+.docs strong { color: var(--ink) }
+.docs :is(ul,ol) { padding-inline-start: 1.35em }
+.docs li + li { margin-top: .55em }
+.docs li::marker { color: var(--accent); font-weight: bold }
+.docs pre { font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
+.docs pre code { font: inherit }
+/* Geist Mono joins -- and // otherwise. Keep this below the font shorthands, which reset it. */
+.docs :is(pre, code) { font-variant-ligatures: none }
+.docs img, .docs .doc-svg, .docs svg[role="img"] { display: block; width: 100%; max-width: 640px; height: auto; margin: 20px 0; border-radius: var(--r-3) }
+.docs img { border: 1px solid var(--line) }
+.docs :not(pre) > code { font-size: .88em; background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 4px; padding: .08em .26em }
+.docs table { line-height: 1.45; padding-bottom: 8px }
+.docs :is(td,th) { min-width: 11ch; overflow-wrap: normal; padding: 13px 16px 13px 0 }
+.docs th { color: var(--ink); border-bottom-color: var(--muted) }
+.docs .prompt { max-width: 68ch; gap: 14px; padding: 18px }
+.docs .prompt p { color: var(--on-panel); font-size: 14px; line-height: 1.6; margin: 0; max-height: 8em; overflow-y: auto; padding-right: 12px }
+.docs blockquote :is(p,strong) { color: inherit }
+.outline { position: sticky; top: 32px; max-height: calc(100vh - 64px); overflow: auto; border-left: 1px solid var(--line); padding-left: 22px; display: block; font-size: 14px; line-height: 1.4 }
+.outline strong { display: block; margin-bottom: 12px }
+.outline a, .jump a { display: block; padding: 6px 4px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere }
+.outline a:focus-visible { outline-offset: -2px }
+.outline a:hover, .jump a:hover { text-decoration: underline; color: var(--accent) }
+.outline .back { margin-top: 16px; color: var(--accent) }
+.jump { display: none }
+@media (max-width: 960px) {
+  .reader { display: block; margin: 32px 0 64px }
+  .outline { display: none }
+  .docs .jump { display: block; padding: 10px 0; margin: 0 0 22px; border-block: 1px solid var(--line); font-size: 15px }
+  .jump summary { font-weight: 600 }
+  .jump a { padding-block: 9px }
+  .docs pre { font-size: 13px }
+  .docs table { font-size: 14px }
+}
+@media (max-width: 860px) {
+  .guide footer { display: grid; grid-template-columns: auto 1fr; column-gap: clamp(16px, 6vw, 44px) }
+  .guide footer a { justify-self: start }
+}
+#report-issue { max-width: 68ch; font-size: 15px; margin: 0 0 20px }
+#report-issue summary { font-weight: 600 }
+#report-issue form:not([hidden]) { display: grid; gap: 10px; margin: 12px 0 }
+#report-issue button { justify-self: start }
+#report-issue p { margin: 8px 0 }
+#report-issue [role=status] { font-weight: 600 }
