@@ -56,3 +56,19 @@ test("Playwright collects every workspace, agent and gallery spec", () => {
   assert.ok(specs.length > 0)
   assert.deepEqual(suites.map(suite => suite.file).sort(), specs)
 })
+
+test("the public smoke command collects download recovery and byte preservation", () => {
+  // List cases without opening a browser or contacting the public site in CI.
+  const output = execFileSync("npm", [
+    "run", "--silent", "test:live", "--", "--list", "--reporter=json"
+  ], { encoding: "utf8" })
+  const { errors, suites } = JSON.parse(output)
+  assert.deepEqual(errors, [])
+  const cases = suites.flatMap(suite => suite.specs)
+  for (const width of [1280, 390]) {
+    for (const name of ["offline download recovery", "offline exports preserve UTF-8"]) {
+      const spec = cases.find(s => s.title.startsWith(name) && s.title.endsWith(`at ${width}px`))
+      assert.ok(spec?.tests.some(t => t.expectedStatus === "passed"), `test:live omitted ${name} at ${width}px`)
+    }
+  }
+})

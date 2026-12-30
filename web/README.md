@@ -93,13 +93,16 @@ visit the test checks the originals on disk and reopens every export in a fresh
 profile. These individual downloads use distinct filenames. Whole-project
 recovery requires a separate check for the complete tree and duplicate filenames.
 
-After a build, run just the Playwright specs with the first command below. The
-second explicitly targets the public workspace for a post-deploy check. It uses
-synthetic files and skips pairing. Neither command needs a live account.
+After a build, the first command runs the local Playwright suite. The second
+checks the public workspace, gallery and local helper with disposable inputs.
+Neither command needs a live account. The byte preservation checks go offline before
+selecting a folder. Require exact bytes for the original, parent, edited and
+reverted files, including the UTF-8 byte order mark and mixed line endings.
+Hold rollout if any comparison fails.
 
 ```sh
 npx playwright test --config web/playwright.config.mjs
-GROVE_LIVE=1 npx playwright test --config web/playwright.config.mjs workspace.spec.mjs
+npm run test:live
 ```
 
 ## Forest homepage

@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
 
+if (process.env.GROVE_LIVE === "1") test.use({ baseURL: "https://banian.ai" })
+
 for (const width of [1280, 390]) {
   test(`offline exports preserve UTF-8 BOM and mixed line endings at ${width}px`, async ({ page, context }, info) => {
     const root = info.outputPath("project")
@@ -47,13 +49,14 @@ for (const width of [1280, 390]) {
     await branch.selectOption("canopy")
     await expect(editor).toHaveValue("temporary")
     await editor.fill("one\noak\ntwo\nthree")
-    await expect(page.locator(".save-status")).toBeEmpty()
+    // A stale status must fail the test without hiding the file comparisons.
+    await expect.soft(page.locator(".save-status")).toBeEmpty()
     await save("restored.txt")
     await page.close()
 
     expect(await readFile(source)).toEqual(original)
-    expect(await readFile(info.outputPath("restored.txt"))).toEqual(original)
-    expect(await readFile(info.outputPath("parent.txt"))).toEqual(original)
-    expect(await readFile(info.outputPath("child.txt"))).toEqual(changed)
+    for (const [name, expected] of [["restored.txt", original], ["parent.txt", original], ["child.txt", changed]]) {
+      expect.soft(await readFile(info.outputPath(name)), `Exact bytes of ${name}`).toEqual(expected)
+    }
   })
 }
