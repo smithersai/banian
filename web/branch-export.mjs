@@ -14,6 +14,23 @@ function archiveName(branch, branches = [branch]) {
   return "banian-" + label + (number === 1 ? "" : "~" + number) + ".zip"
 }
 
+// ZIP preserves the exact names. A destination can fold case or Unicode
+// variants together, even for parent folders containing different files.
+function namesMayMerge(files) {
+  const names = new Map()
+  for (const path of files.keys()) {
+    let parent = ""
+    for (const part of path.split("/")) {
+      const key = parent + part.normalize("NFC").toLowerCase()
+      const previous = names.get(key)
+      if (previous !== undefined && previous !== part) return true
+      names.set(key, part)
+      parent += part + "/"
+    }
+  }
+  return false
+}
+
 // Keep the archive separate from the editor and never download a partial tree.
 // A stored ZIP needs room for both the input bytes and the resulting archive.
 export function branchExport(count, selected, branchLabel) {
@@ -61,6 +78,7 @@ export function branchExport(count, selected, branchLabel) {
           return
         }
       }
+      const warn = namesMayMerge(files)
       reading = true
       for (const [path, file] of files) {
         const bytes = await read(file)
@@ -74,7 +92,10 @@ export function branchExport(count, selected, branchLabel) {
       link.href = URL.createObjectURL(zip)
       setTimeout(() => URL.revokeObjectURL(link.href), 3000)
       link.click()
-      status.textContent = "Check your downloads for " + link.download + ". Extract the ZIP into a new folder and verify it before closing."
+      const guidance = warn
+        ? "Similar names may merge during extraction. Keep the ZIP. Verify every path on a disk that preserves both names before closing."
+        : "Extract the ZIP into a new folder and verify it before closing."
+      status.textContent = "Check your downloads for " + link.download + ". " + guidance
     } catch {
       if (current === generation) status.textContent = reading
         ? "Couldn’t read a file. Your edits remain in this tab. Check the original folder and try again."

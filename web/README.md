@@ -277,6 +277,13 @@ Retry there. If any file is unreadable, check that the source is still available
 The browser builds the ZIP in memory for up to 128 MiB of file content. For larger
 projects, use **Download file** for each edit you need to keep.
 
+If names differ only by letter case or Unicode normalization, extraction can
+merge files or folders even when the ZIP contains both. Banian warns about
+common conflicts without renaming entries. Keep the ZIP, extract to a new
+folder on a filesystem that supports both names and check each path and its
+contents before closing the tab. A matching file count alone can miss merged
+folders. Identical filenames in unrelated folders are fine.
+
 The loaded workspace works offline without an account or uploads. This action is
 unavailable for GitHub previews. To check it, edit `guide/README.md` and
 `api/README.md` differently on a fork, leaving `NOTICE.txt` alone. Verify all
