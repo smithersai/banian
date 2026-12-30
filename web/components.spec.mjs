@@ -26,6 +26,34 @@ test("the same primary button stays legible and in place in the workspace and ga
   }
 })
 
+test("both homepage Connect agent buttons match the gallery primary at every size", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const face = control => control.evaluate(el => {
+    const s = getComputedStyle(el)
+    return [s.backgroundImage, s.color, s.boxShadow, s.borderRadius, s.font, s.minHeight, s.padding,
+      s.gap, el.querySelector(".g-icon path")?.getAttribute("d")]
+  })
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 780 })
+    await page.mouse.move(0, 0)
+    await page.goto("/components/")
+    const example = button(page, "Choose a folder")
+    const idle = await face(example)
+    await example.hover()
+    const hover = await face(example)
+    await page.mouse.move(0, 0)
+    await page.goto("/")
+    const actions = page.locator("[data-connect]")
+    await expect(actions).toHaveCount(2)
+    for (const action of await actions.all()) {
+      expect(await face(action)).toEqual(idle)
+      await action.hover()
+      expect(await face(action)).toEqual(hover)
+      await page.mouse.move(0, 0)
+    }
+  }
+})
+
 test("gallery supports keyboard activation, validation, selectors, navigation and dismissal", async ({ page }) => {
   await page.goto("/components/")
   await button(page, "Choose a folder").press("Enter")

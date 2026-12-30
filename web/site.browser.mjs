@@ -610,6 +610,34 @@ const productRepo = "https://github.com/smithersai/banian"
 const sfsRepo = "https://github.com/smithersai/sfs"
 const benchmark = sfsRepo + "/blob/main/bench/results.md"
 
+test("Docs and Star on GitHub share a rounded hover and retain keyboard focus", async t => {
+  const p = await open(t, { reducedMotion: "reduce" })
+  const links = p.locator("header nav a")
+  for (const width of [320, 390, 1280]) {
+    await p.setViewportSize({ width, height: 780 })
+    await p.mouse.move(0, 0)
+    const states = []
+    for (const link of await links.all()) {
+      const bounds = await link.boundingBox()
+      await link.hover()
+      states.push(await link.evaluate(a => {
+        const s = getComputedStyle(a)
+        return [s.backgroundColor, s.borderRadius, s.padding, s.textDecorationLine, s.color]
+      }))
+      assert.deepEqual(await link.boundingBox(), bounds)
+    }
+    assert.deepEqual(states[0], states[1])
+    assert.notEqual(states[0][0], "rgba(0, 0, 0, 0)")
+    assert.notEqual(states[0][1], "0px")
+    assert.equal(states[0][3], "none")
+    await p.locator("header .logo").focus()
+    for (const link of await links.all()) {
+      await p.keyboard.press("Tab")
+      assert.ok(await link.evaluate(a => a.matches(":focus-visible") && getComputedStyle(a).outlineStyle !== "none"))
+    }
+  }
+})
+
 test("Banian’s star and docs link to the product while SFS retains its source and benchmark links", async t => {
   const p = await open(t)
   for (const width of [390, 1280]) {
