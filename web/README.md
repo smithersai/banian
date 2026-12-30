@@ -80,6 +80,13 @@ release candidate, enable prompting for a download location and repeat the
 the first prompt, verify the edit is still present, then save to a separate
 folder and repeat the file checks. Keep the tab open if the save fails.
 
+[repeat-use.spec.mjs](repeat-use.spec.mjs) selects the same disposable project
+in two fresh browser profiles. Each visit goes offline after loading the app,
+edits a different file on a fork and saves it outside the project. After each
+visit the test checks the originals on disk and reopens every export in a fresh
+profile. These individual downloads use distinct filenames. Whole-project
+recovery requires a separate check for the complete tree and duplicate filenames.
+
 After a build, run just the Playwright specs with the first command below. The
 second explicitly targets the public workspace for a post-deploy check. It uses
 synthetic files and skips pairing. Neither command needs a live account.
