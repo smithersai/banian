@@ -4,6 +4,7 @@
   --grove-ink: #fff9df; --grove-sage: #c4d9bc; --grove-shoot: #cbef99;
   --grove-gold: #f3d68b; --grove-clay: #ffb79d; --grove-shade: #042c27ec;
   --grove-edge: #aec78e9e; --grove-hit: 46px; --grove-gap: 12px;
+  --grove-focus-inset: -3px;
 }
 .g-icon {
   width: 21px; height: 21px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7;
@@ -89,7 +90,7 @@ textarea.g-input { line-height: 1.55; padding: 17px; border-radius: var(--grove-
 .g-progress { accent-color: var(--grove-shoot); width: min(100%, 260px); height: 13px; border: 0 }
 .g-empty { display: flex; align-items: center; gap: 10px; color: var(--grove-sage) }
 .g-button.g-file { width: 100%; justify-content: flex-start; text-align: left; font: 460 14px/1.5 var(--mono); min-height: 44px; padding: 8px 10px }
-.g-button.g-file:focus-visible { outline-offset: -3px }
+.g-button.g-file:focus-visible { outline-offset: var(--grove-focus-inset) }
 .g-file .g-icon { width: 17px; color: var(--grove-shoot) }
 .g-table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums }
 .g-table :is(th,td,caption) { text-align: left; padding: 10px 5px; border-bottom: 1px solid #aac68842; overflow-wrap: anywhere }

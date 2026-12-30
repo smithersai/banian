@@ -1,4 +1,6 @@
-#workspace { min-height: calc(100svh - 76px); display: grid; place-items: center; padding: 32px var(--edge) 48px;
+/* Keep keyboard navigation below the app bar even when the meter wraps. */
+#grove-space { display: grid; grid-template-rows: auto minmax(0, 1fr) }
+#workspace { overflow: auto; scroll-padding-block: 6px; display: grid; place-items: center; padding: 32px var(--edge) 48px;
   background: radial-gradient(ellipse, #041d21e6 14%,#05202273 80%), url(/art/forest.webp) 50% 56% / cover }
 #workspace:has(.worktree-desk) { background-image: linear-gradient(#011c18b3,#051f1df2), url(/art/ferns.webp) }
 #workspace p:empty { display: none }
@@ -33,7 +35,7 @@
 .save-status:empty { display: none }
 @media (max-width: 680px) {
   #workspace {
-    grid-template-columns: minmax(0,1fr); padding-block: 22px 32px; min-height: calc(100svh - 105px);
+    grid-template-columns: minmax(0,1fr); padding-block: 22px 32px;
     background-image: radial-gradient(ellipse, #041d21e6 14%,#05202273 80%), url(/art/mobile.webp)
   }
   .worktree-desk { grid-template-columns: minmax(0,1fr) }
@@ -44,3 +46,4 @@
 #workspace .read-status { margin: 5px 0; line-height: 1.45 }
 #workspace .source-pane:has(.read-status:not(:empty)) textarea { display: none }
 #workspace .source-pane { overflow: auto }
+#workspace .source-pane :is(.g-input, .g-button):focus-visible { outline-offset: var(--grove-focus-inset) }

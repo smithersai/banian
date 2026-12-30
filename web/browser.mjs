@@ -24,7 +24,8 @@ export function mount(root) {
   repo.id = githubLabel.htmlFor = "github-repo"
   advanced.append(githubLabel, form,
     el("p", "Banian requests the file list and selected files directly from GitHub."))
-  home.append(welcome, button("Choose a folder", () => local.click(), "choose-folder", { variant: "primary" }), local, advanced, notice)
+  const choose = button("Choose a folder", () => local.click(), "choose-folder", { variant: "primary" })
+  home.append(welcome, choose, local, advanced, notice)
   root.replaceChildren(home)
 
   const meter = document.querySelector("#storage")
@@ -164,6 +165,7 @@ export function mount(root) {
       field.value = ""
       fork.hidden = true
       refresh()
+      branches.focus()
     }
     function usage() {
       if (desk.isConnected) showStorage(copies.size, storage.totals())
@@ -297,6 +299,7 @@ export function mount(root) {
       showStorage(0, null)
       advanced.open = false
       root.replaceChildren(home)
+      choose.focus()
     }), el("strong", name), branches, button("Fork branch", () => {
       fork.hidden = !fork.hidden
       if (!fork.hidden) field.focus()
@@ -311,6 +314,7 @@ export function mount(root) {
     desk.append(side, pane)
     root.replaceChildren(desk)
     refresh()
+    branches.focus()
     readFile([...files.keys()].find(n => /^readme\.md$/i.test(n)) || files.keys().next().value)
   }
 }

@@ -17,6 +17,12 @@ Use [primary.css](primary.css) for all primary buttons and [controls.css](contro
 
 The app bar, tour and connection flow retain their own layout and behavior. The standalone [gallery](components.mjs) exercises [the same DOM factories](controls.mjs) as the editor. Examples of future uses of primitives do not enable new product features.
 
+## Workspace keyboard focus
+
+Opening a project or creating a branch moves focus to **Select branch** so the current branch is announced. Closing the project returns focus to **Choose a folder**. Scroll the workspace below the app bar. Use `--grove-focus-inset` for controls against a scrolling edge, including file rows, the editor and **Download file**.
+
+To check offline, load `/app/` and disconnect. Choose a disposable folder with one text file and fork a branch. Tab to the editor, then **Download file**. Shift+Tab back to the branch selector. Check that each focused control stays visible below the meter, including when the meter wraps. This requires no login and sends no file data.
+
 ## Usage
 
 ```js

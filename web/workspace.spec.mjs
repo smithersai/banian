@@ -54,11 +54,57 @@ test("folder picker and public repo disclosure work with keyboard on desktop and
     await page.keyboard.press("Tab")
     await expect(page.getByLabel("Public GitHub repository")).toBeFocused()
     await expect(page.getByRole("button", { name: "Open repo" })).toBeVisible()
-    expect(await page.locator("#grove-space").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    for (const id of ["#grove-space", "#workspace"]) {
+      expect(await page.locator(id).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
     await summary.press("Enter")
     await checkWelcome(page)
   }
   expect(requests).toEqual([])
+})
+
+test("keyboard focus stays in view from branch creation through download and back", async ({ page }, info) => {
+  const branches = page.getByLabel("Select branch")
+  const editor = page.getByLabel("File content")
+  const download = page.getByRole("button", { name: "Download file" })
+  const tab = async (target, reverse = false) => {
+    await page.keyboard.press(reverse ? "Shift+Tab" : "Tab")
+    await expect(target).toBeFocused()
+    if (target === editor || target === download) {
+      await expect(target).toHaveCSS("outline-style", "solid")
+      await expect(target).toHaveCSS("outline-offset", "-3px")
+    }
+  }
+  for (const [width, height] of [[390, 780], [320, 568], [1280, 780]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto("/app/")
+    await choose(page, info, { "note.txt": "seed" })
+    await expect(branches).toBeFocused()
+    await tab(page.getByRole("button", { name: "Fork branch" }))
+    await page.keyboard.press("Enter")
+    await expect(page.getByLabel("New branch name")).toBeFocused()
+    await page.keyboard.type("canopy")
+    await page.keyboard.press("Enter")
+    await expect(branches).toHaveValue("canopy")
+    await expect(branches).toBeFocused()
+    await expect(editor).toHaveValue("seed")
+
+    const controls = [page.getByRole("button", { name: "Fork branch" }),
+      page.getByLabel("Find a file"), page.getByRole("button", { name: "note.txt" }), editor]
+    for (const control of controls) await tab(control)
+    await page.keyboard.type("oak")
+    await tab(download)
+    await expect(download).toBeInViewport({ ratio: 1 })
+    for (const control of [...controls.toReversed(), branches]) {
+      await tab(control, true)
+      const bar = await page.locator(".app-bar").boundingBox()
+      expect((await control.boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height)
+    }
+    await tab(page.getByRole("button", { name: "← Projects" }), true)
+    page.once("dialog", dialog => dialog.accept())
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("button", { name: "Choose a folder" })).toBeFocused()
+  }
 })
 
 async function guardLocalTraffic(context, baseURL, markers) {
@@ -280,7 +326,9 @@ test("mobile search, empty folders, limits and duplicate branch recovery", async
   await field.press("Enter")
   await expect(page.getByLabel("Select branch")).toHaveValue("oak")
   await expect(editor).toHaveValue("leaf")
-  expect(await page.locator("#grove-space").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  for (const id of ["#grove-space", "#workspace"]) {
+    expect(await page.locator(id).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
 })
 
 test("a fork keeps the open local version when the source is replaced on disk", async ({ page, context }, info) => {
@@ -487,7 +535,9 @@ test("the mobile meter distinguishes no project, zero bytes, edits and reverting
   await expect(summary).toContainText("6 B used · 0 B saved")
   await editor.fill("oak")
   await expect(summary).toContainText("3 B used · 3 B saved")
-  await page.locator("#grove-space").evaluate(el => el.scrollTo(0, el.scrollHeight))
+  const workspace = page.locator("#workspace")
+  await workspace.evaluate(el => el.scrollTo(0, el.scrollHeight))
+  expect(await workspace.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
   await expect(summary).toBeInViewport({ ratio: 1 })
   await summary.click()
   await expect(page.locator("#storage dd")).toHaveText(["6 B", "3 B", "3 B", "0 B", "3 B"])
