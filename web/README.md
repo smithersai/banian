@@ -70,6 +70,16 @@ loading and reconnects for a reload. Both check for unexpected HTTP requests and
 WebSockets, including same-origin account, billing and pairing calls. The live
 checks allow Cloudflare performance reporting and check it for fixture markers.
 
+The offline download recovery test runs at 1280 and 390 px. Chromium denies the
+first download and must report cancellation with an empty export folder. The test
+then allows a retry without retyping, closes the tab and reopens both folders in
+fresh browser sessions. The exported `note.txt` must contain exactly `oak` and
+the original exactly `seed`. To check the operating system's save dialog on a
+release candidate, enable prompting for a download location and repeat the
+[four-byte example](../README.md#try-it) offline after loading the app. Cancel
+the first prompt, verify the edit is still present, then save to a separate
+folder and repeat the file checks. Keep the tab open if the save fails.
+
 After a build, run just the Playwright specs with the first command below. The
 second explicitly targets the public workspace for a post-deploy check. It uses
 synthetic files and skips pairing. Neither command needs a live account.

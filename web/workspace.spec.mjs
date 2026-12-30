@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
 
@@ -22,10 +22,14 @@ async function choose(page, info, files) {
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, data)
   }))
+  await openFolder(page, root)
+  return root
+}
+
+async function openFolder(page, root) {
   const picker = page.waitForEvent("filechooser")
   await page.getByRole("button", { name: "Choose a folder" }).click()
   await (await picker).setFiles(root)
-  return root
 }
 
 async function fork(page, name) {
@@ -173,6 +177,68 @@ test("offline folder import, nested forks, UTF-8 accounting, download and discar
   await expect(branch).toHaveCount(0)
   expect(requests).toEqual([])
 })
+
+for (const width of [1280, 390]) {
+  test(`offline download recovery after cancellation at ${width}px`, async ({ page, browser, baseURL }, info) => {
+    const viewport = { width, height: 780 }
+    async function startOffline(tab) {
+      await tab.goto("/app/")
+      await expect(tab.getByRole("button", { name: "Choose a folder" })).toBeVisible()
+      await tab.context().setOffline(true)
+      // Start before file selection, after the site's own seeds.webp has loaded.
+      return guardLocalTraffic(tab.context(), baseURL, ["note.txt", "seed", "oak"])
+    }
+
+    await page.setViewportSize(viewport)
+    const requests = await startOffline(page)
+    const source = await choose(page, info, { "note.txt": "seed" })
+    const editor = page.getByLabel("File content")
+    const stats = page.locator("#storage [role=status]")
+    await expect(editor).toHaveValue("seed")
+    await fork(page, "canopy")
+    await expect(stats).toHaveText("4 B used · 4 B saved")
+    await editor.fill("oak")
+    await expect(stats).toHaveText("7 B used · 0 B saved")
+
+    // Cancel in Chromium before the three-byte blob can finish. Calling
+    // download.cancel() after the event would race a successful save.
+    const cdp = await page.context().newCDPSession(page)
+    const { targetInfo: { browserContextId } } = await cdp.send("Target.getTargetInfo")
+    const downloadPath = info.outputPath("export")
+    await mkdir(downloadPath)
+    async function download(behavior) {
+      await cdp.send("Browser.setDownloadBehavior", { browserContextId, behavior, downloadPath, eventsEnabled: true })
+      const pending = page.waitForEvent("download")
+      await page.getByRole("button", { name: "Download file" }).click()
+      const file = await pending
+      expect(file.suggestedFilename()).toBe("note.txt")
+      return file.failure()
+    }
+    expect(await download("deny")).toBe("canceled")
+    expect(await readdir(downloadPath)).toEqual([])
+    await expect(editor).toBeEditable()
+    await expect(editor).toHaveValue("oak")
+    expect(await download("allow")).toBeNull()
+    await page.getByLabel("Select branch").selectOption("main")
+    await expect(editor).toHaveValue("seed")
+    await page.close()
+    expect(requests).toEqual([])
+
+    // Reopen the actual directories in separate clean browser contexts.
+    for (const [folder, expected] of [[downloadPath, "oak"], [source, "seed"]]) {
+      expect(await readFile(join(folder, "note.txt"), "utf8")).toBe(expected)
+      const fresh = await browser.newPage({ baseURL, viewport })
+      try {
+        const reopenRequests = await startOffline(fresh)
+        await openFolder(fresh, folder)
+        await expect(fresh.getByLabel("File content")).toHaveValue(expected)
+        expect(reopenRequests).toEqual([])
+      } finally {
+        await fresh.close()
+      }
+    }
+  })
+}
 
 test("mobile search, empty folders, limits and duplicate branch recovery", async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 780 })
