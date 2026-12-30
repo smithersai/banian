@@ -613,7 +613,10 @@ test("the docs example keeps the downloaded edit and the original after closing 
   await checkText("seed")
   assert.equal(await meter.innerText(), "4 B used · 4 B saved")
   await editor.fill("oak")
-  assert.equal(await meter.innerText(), "7 B used · 0 B saved")
+  // The meter updates after the edited bytes have been read and identified.
+  const editedTotal = "7 B used · 0 B saved"
+  await meter.filter({ hasText: editedTotal }).waitFor()
+  assert.equal(await meter.innerText(), editedTotal)
   for (const [name, text] of [["main", "seed"], ["canopy", "oak"]]) {
     await branch.selectOption(name)
     await checkText(text)
@@ -624,7 +627,7 @@ test("the docs example keeps the downloaded edit and the original after closing 
   const file = await downloaded
   assert.equal(file.suggestedFilename(), "note.txt")
   await file.saveAs(join(root, "note.txt"))
-  assert.equal(await meter.innerText(), "7 B used · 0 B saved")
+  assert.equal(await meter.innerText(), editedTotal)
   await p.close()
   assert.equal(readFileSync(join(root, "note.txt"), "utf8"), "oak")
   assert.equal(readFileSync(join(folder, "note.txt"), "utf8"), "seed")
