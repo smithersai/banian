@@ -8,6 +8,7 @@ export function el(tag, text, name) {
   if (text != null) node.textContent = text
   return node
 }
+export const branchArrow = "M2 12h20l-7-7m7 7-7 7M11 12Q4 11 4 5q7 1 7 7Zm2 0q1 6-5 7q0-6 5-7Z"
 const glyphs = {
   folder: "M3 18V6q0-2 2-2h4l3 3h7q2 0 2 2v2M5 20q-2 0-2-2l2-7h18l-2 7q-.5 2-3 2z",
   leaf: "M3 21Q6 12 16 8M6 16Q1 4 21 3Q20 22 6 16Z",
@@ -16,7 +17,7 @@ const glyphs = {
   close: "M5 5l14 14M19 5 5 19", down: "m6 9 6 6 6-6",
   search: "M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6",
   check: "m3 12 6 6L21 5", retry: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
-  arrow: "M2 12h20l-7-7m7 7-7 7M11 12Q4 11 4 5q7 1 7 7Zm2 0q1 6-5 7q0-6 5-7Z"
+  arrow: branchArrow
 }
 export const icons = Object.keys(glyphs)
 export function icon(name) {

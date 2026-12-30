@@ -530,26 +530,40 @@ test("title, subtitle and Connect agent appear in order unless motion is reduced
   assert.ok(last[0] + last[1] <= subtitle[0] + .001 && subtitle[1] > 0)
   assert.ok(subtitle[0] + subtitle[1] < connect[0] && connect[1] > 0)
   await p.emulateMedia({ reducedMotion: "reduce" })
-  assert.ok(await p.locator("h1 span, .pitch .lead, .pitch .local-actions, .pitch .twig").evaluateAll(nodes => nodes.every(node =>
+  assert.ok(await p.locator("h1 span, .pitch .lead, .pitch .local-actions, .pitch [data-connect] .g-icon").evaluateAll(nodes => nodes.every(node =>
     getComputedStyle(node).animationName === "none" && getComputedStyle(node).opacity === "1")))
 })
 
-test("hover keeps both Connect agent faces stable while their decorations move", async t => {
-  const p = await open(t)
+test("both homepage primary buttons use the workspace face before the app loads", async t => {
+  const p = await open(t, { reducedMotion: "reduce" })
+  const face = button => button.evaluate(el => {
+    const style = getComputedStyle(el)
+    return [style.backgroundImage, style.color, style.borderRadius, style.boxShadow]
+  })
+  const workspace = await open(t, { reducedMotion: "reduce" }, "/app/")
+  const folder = workspace.getByRole("button", { name: "Choose a folder" })
+  await folder.waitFor()
+  await workspace.waitForFunction(() => document.querySelector("#workspace-style")?.sheet != null)
+  const gold = await face(folder)
+  assert.match(gold[0], /linear-gradient/)
+  assert.match(gold[3], /inset/)
+  assert.equal(await p.locator("#workspace-style").count(), 0)
   for (const target of [".cover", ".last"]) {
     const button = p.locator(target + " [data-connect]")
-    const face = () => button.evaluate(el => {
-      const svg = getComputedStyle(el.querySelector(".leaf"))
-      const style = getComputedStyle(el)
-      return [style.backgroundColor, svg.filter, svg.zIndex, svg.opacity]
-    })
     await p.mouse.move(5, 5)
-    const idle = await face()
-    assert.deepEqual(idle, ["rgba(0, 0, 0, 0)", "none", "auto", "1"])
+    await button.scrollIntoViewIfNeeded()
+    assert.deepEqual(await face(button), gold)
+    assert.equal(await button.locator(".leaf, .twig").count(), 0)
+    const bounds = await button.boundingBox()
     await button.hover()
-    assert.deepEqual(await face(), idle)
+    assert.notEqual((await face(button))[0], gold[0])
+    assert.equal(await button.locator(".g-icon").evaluate(el => getComputedStyle(el).transform), "none")
+    await p.mouse.down()
+    assert.equal(await button.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(244, 209, 135)")
+    assert.deepEqual(await button.boundingBox(), bounds)
     await p.mouse.move(5, 5)
-    assert.deepEqual(await face(), idle)
+    await p.mouse.up()
+    assert.deepEqual(await face(button), gold)
   }
 })
 

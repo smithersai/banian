@@ -4,7 +4,7 @@
 
 ## Source and inventory
 
-The painted surface comes from [controls.css](controls.css). The primary button uses a gold bevel and the shared contour. Its pressed state reverses the shadow without moving the label. Use Newsreader italic for titles, Geist for actions and Geist Mono for paths. Use the named color, spacing, hit size, contour and motion tokens in the stylesheet. Keep text and hit boxes stationary. Restrict movement to the decoration and honor reduced motion.
+Use [primary.css](primary.css) for all primary buttons and [controls.css](controls.css) for the remaining controls. The build includes the same gold bevel and curved edges on the homepage, in the pairing dialog, and in the workspace and gallery. The primary style is available before the workspace loads, without a new request. Its pressed state reverses the shadow without moving the label. Use Newsreader italic for titles, Geist for actions and Geist Mono for paths. Use the named color, spacing, hit size, contour and motion tokens in the stylesheet. Keep text and hit boxes stationary. Restrict movement to the decoration and honor reduced motion.
 
 | Surface | Components to exercise |
 | --- | --- |
@@ -12,7 +12,7 @@ The painted surface comes from [controls.css](controls.css). The primary button 
 | Branch toolbar | Secondary actions, branch selector, naming field, validation, submit and recovery |
 | Browser editor | Search, file rows, empty state, editable text and download availability |
 | App bar | Navigation, tab storage summary and breakdown, connection state |
-| Guided tour | Existing painted CTA, connection dialog, close action, caption and confirmation controls |
+| Guided tour | Gold Connect agent actions, local setup, close action, captions and approval |
 | Gallery examples | The shared controls plus choices, toggle switches, panels, tabs, menus, tooltip, dialog, progress, example data table and recovery |
 
 The app bar, tour and connection flow retain their own layout and behavior. The standalone [gallery](components.mjs) exercises [the same DOM factories](controls.mjs) as the editor. Examples of future uses of primitives do not enable new product features.

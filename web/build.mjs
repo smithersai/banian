@@ -1,6 +1,7 @@
 import { copyFileSync, globSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, posix } from "node:path"
 import { asset, deviceHead, previewHead, fontFamilies, slugify, layers, Markdown, MarkdownParser, renderView, sheet, typography } from "./theme/shell.mjs"
+import { branchArrow } from "./controls.mjs"
 import { diagrams } from "./diagrams.mjs"
 import { agentGuide } from "./agent.mjs"
 import { description, lead, prompt, read, title } from "./content.mjs"
@@ -23,8 +24,8 @@ const here = import.meta.dirname
 const docs = join(here, "../docs")
 
 function connectButton(h) {
-  return h.button.class("action primary").attr("type", "button").attr("data-connect", "")
-    .attr("popovertarget", "connect").children("{{leaf}}", "{{twig}}", h.span.children("Connect agent"), "{{branch-arrow}}")
+  return h.button.class("g-button g-primary").attr("type", "button").attr("data-connect", "")
+    .attr("popovertarget", "connect").children(h.span.children("Connect agent"), "{{branch-arrow}}")
 }
 
 function landing(h) {
@@ -51,9 +52,7 @@ async function page(name, summary, view, path = "/") {
     .replaceAll("{{copy}}", () => asset("copy.svg"))
     .replace("{{mark}}", tree)
     .replace("{{star}}", read("star.svg"))
-    .replaceAll("{{leaf}}", read("leaf.svg"))
-    .replaceAll("{{twig}}", read("twig.svg"))
-    .replaceAll("{{branch-arrow}}", '<svg class="branch-arrow" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12H22L15 5M22 12L15 19"/><path fill="currentColor" stroke="none" d="M10 12Q3 11 3 5Q10 6 10 12ZM13 12Q12 19 6 19Q6 13 13 12Z"/></svg>')
+    .replaceAll("{{branch-arrow}}", `<svg class="g-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${branchArrow}"/></svg>`)
     .replace("{{forest}}", bark + '<picture><source media="(max-aspect-ratio: 4/5)" srcset="/art/mobile.webp"><img class="canopy" fetchpriority="high" src="/art/forest.webp" alt=""></picture>')))
   if (body.includes("{{")) throw new Error("Unresolved picture in " + name)
   return `<!doctype html>
@@ -68,7 +67,7 @@ ${fontFamilies.map(family => `<link rel="preload" as="font" type="font/woff2" hr
 <link rel="icon" href="/favicon.svg">
 ${guide ? "" : ["normal", "italic"].map(style => `<link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-${style}.woff2" crossorigin>`).join("\n")}
 <style>${styles}\n${read(guide ? "fs.css" : "forest.css")}
-${guide ? "" : read("portal.css")}</style>
+${guide ? "" : read("primary.css") + "\n" + read("portal.css")}</style>
 </head>
 <body class="home fs${guide ? " guide" : " trees"}">
 ${body}
@@ -154,7 +153,8 @@ if (import.meta.main) {
   for (const asset of ["workspace.mjs", "browser.mjs", "storage.mjs", "controls.mjs", "github.mjs"]) {
     copyFileSync(join(here, asset), join(out, "app", posix.basename(asset)))
   }
-  const controls = read("controls.css")
+  // Standalone galleries and tabs opened before a deploy also need the primary face.
+  const controls = read("controls.css") + "\n" + read("primary.css")
   writeFileSync(join(out, "app/workspace.css"), controls + "\n" + read("workspace.css"))
   mkdirSync(join(out, "components"), { recursive: true })
   const meter = read("portal.html").match(/<details id="storage"[\s\S]*?<\/details>/)[0]

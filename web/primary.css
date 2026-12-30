@@ -1,0 +1,32 @@
+/* The landing page and pairing dialog open before workspace styles load. */
+:root {
+  --grove-bark: #563a24; --grove-pine: #133f33;
+  --grove-contour: 23px 14px 24px 15px / 17px 24px 16px 22px;
+  --grove-spring: .28s cubic-bezier(.2,.82,.36,1.24)
+}
+.g-button.g-primary {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  min-height: 52px; padding: 10px 21px 12px 24px; gap: 14px; white-space: nowrap;
+  appearance: none; cursor: pointer; font: 620 17px/1.36 var(--sans); letter-spacing: -.02em;
+  color: var(--grove-pine); text-decoration: none; text-shadow: none;
+  border: 1px solid #ffe8a9; border-radius: var(--grove-contour);
+  background: linear-gradient(170deg, #fff9d6, #f9df94 62%, #efc66d);
+  box-shadow: inset 0 2px #fffdeb, inset 0 -3px #d49a46, 0 2px 0 #81532d, 0 5px 10px #001d2180
+}
+.g-primary .g-icon {
+  width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; pointer-events: none
+}
+/* The helper download is a link, so :enabled would skip it. */
+.g-primary:not(:disabled):hover { background: linear-gradient(170deg, #fffde9, #ffedac 62%, #ffda7c) }
+.g-primary:not(:disabled):hover .g-icon { color: var(--grove-bark) }
+.g-primary:not(:disabled):active {
+  color: var(--grove-bark); background: #f4d187; box-shadow: inset 0 3px 4px #9e63265c, 0 1px 0 #81532d
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-primary .g-icon { transition: transform var(--grove-spring) }
+  .g-primary:not(:disabled):hover .g-icon { transform: translateX(4px) }
+}
+@media (forced-colors: active) {
+  .g-button.g-primary { border: 1px solid ButtonText; box-shadow: none }
+}

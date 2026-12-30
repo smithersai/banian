@@ -1,11 +1,9 @@
 /* Banian controls. */
 :root {
-  --grove-pond: #042522; --grove-bark: #563a24; --grove-pine: #133f33;
+  --grove-pond: #042522;
   --grove-ink: #fff9df; --grove-sage: #c4d9bc; --grove-shoot: #cbef99;
   --grove-gold: #f3d68b; --grove-clay: #ffb79d; --grove-shade: #042c27ec;
   --grove-edge: #aec78e9e; --grove-hit: 46px; --grove-gap: 12px;
-  --grove-contour: 23px 14px 24px 15px / 17px 24px 16px 22px;
-  --grove-spring: .28s cubic-bezier(.2,.82,.36,1.24);
 }
 .g-icon {
   width: 21px; height: 21px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7;
@@ -25,18 +23,6 @@
   background: linear-gradient(165deg,#366444 0%,#124637 37%,#0d352e 90%);
   border-color: #d9dc958e; box-shadow: inset 0 2px #e6eead21, inset 0 -3px #031e174f
 }
-.g-primary {
-  min-height: 52px; padding: 10px 21px 12px 24px; gap: 14px; white-space: nowrap;
-  font-size: 17px; font-weight: 620; letter-spacing: -.02em; color: var(--grove-pine);
-  border: 1px solid #ffe8a9; border-radius: var(--grove-contour);
-  background: linear-gradient(170deg, #fff9d6, #f9df94 62%, #efc66d);
-  box-shadow: inset 0 2px #fffdeb, inset 0 -3px #d49a46, 0 2px 0 #81532d, 0 5px 10px #001d2180
-}
-.g-primary:enabled:hover { background: linear-gradient(170deg, #fffde9, #ffedac 62%, #ffda7c) }
-.g-primary:enabled:active {
-  background: #f4d187; box-shadow: inset 0 3px 4px #9e63265c, 0 1px 0 #81532d
-}
-.g-primary .g-icon { width: 22px; height: 22px; stroke-width: 2 }
 .g-icon-action { width: var(--grove-hit); padding: 0; gap: 0; border-radius: 50% 44% 48% 41% }
 .g-quiet { color: var(--grove-sage); padding-inline: 13px }
 .g-button:disabled, .g-input:disabled, .g-choice:has(:disabled) { cursor: not-allowed; opacity: .63 }
@@ -45,8 +31,6 @@
 .g-disclosure summary:hover, .g-file[aria-current=true] {
   background: #285540; border-color: #bdda91aa; color: var(--grove-ink)
 }
-.g-primary:enabled:hover .g-icon { color: var(--grove-bark) }
-.g-primary:enabled:active { color: var(--grove-bark) }
 .g-secondary:enabled:active { background: var(--grove-pond) }
 .g-input {
   display: block; width: 100%; min-height: var(--grove-hit); padding: 11px 17px;
@@ -114,7 +98,6 @@ textarea.g-input { line-height: 1.55; padding: 17px; border-radius: var(--grove-
   .g-button .g-icon, .g-disclosure .g-icon, .g-choice [role=switch]::after {
     transition: transform var(--grove-spring)
   }
-  .g-primary:enabled:hover .g-icon { transform: translateX(4px) }
   .g-button:active:enabled .g-icon { transform: scale(.97) }
 }
 @media (forced-colors: active) {

@@ -64,7 +64,7 @@ legend { font-size: 14px; color: var(--grove-sage) }
   .canopy { background-image: linear-gradient(90deg,#032525ed,#062a1f9e),url(/art/mobile.webp) }
   .canopy p { font-size: 14px }
   .line { gap: 11px }
-  .g-primary { font-size: 16px; padding-inline: 18px 16px; gap: 8px }
+  .g-button.g-primary { font-size: 16px; padding-inline: 18px 16px; gap: 8px }
   .g-panel { border-radius: 28px 16px 32px 18px }
   .g-table { font-size: 14px }
 }
