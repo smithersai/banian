@@ -2,6 +2,8 @@
 
 Open **Banian.app**, use **Choose a folder**, and select the root of an existing Git working tree. The Code tab shows the selected commit, directories and README. Branch selection changes the view while your checkout stays put. Open a text file, choose **Edit**, save with ⌘S, then open **Changes** to review the private edit. Reopen the same repository to recover your view and saved work.
 
+If your editor has uncommitted changes on disk, Banian still starts from the Git commit. ⌘S saves a private edit in Banian. To find it again, reopen the same checkout and branch with the same Banian data folder. Your working file keeps its own contents.
+
 The app links the Zig core and includes a local CLI. There is no server to start. It reads Git commits and stores workspace state under `~/.grove` by default. Use a private absolute directory for `GROVE_HOME` when testing. An error about the data folder means Banian could not verify that it is private and belongs to you.
 
 ## Product reference
@@ -29,7 +31,7 @@ cargo test --locked
 open target/Banian.app
 ```
 
-The smoke test needs Python 3 and Git. It creates a disposable Git repository and a temporary private Banian home. It drives GPUI mouse and keyboard events on a hidden window, saves a private README edit and creates an issue. A separate CLI process checks persistence. The test also checks that the checkout README has the same SHA-256 before and after. It removes the temporary home on exit.
+The smoke test needs Python 3 and Git. It creates a disposable repository with an uncommitted README change. In a hidden window it saves a private edit and creates an issue, then reopens the project in a new app process. The CLI checks the full saved text and issue in the original home and the committed text alone in a second home. The test checks that the Git branch, commit, index and working README stayed intact. Both homes are temporary.
 
 If Cargo reports a missing library, rerun `./prepare-core.sh` here. The [build guide](../DEVELOPMENT.md) explains the pinned dependency, offline checkout option and upgrades. The app is locally ad-hoc signed. For a custom build, set `GROVE_LIB_DIR` to the directory containing `libgrove.a` and `GROVE_CLI` to the corresponding CLI executable. Pass a prebuilt desktop executable to `./bundle.sh` to skip the Cargo build. Launch the executable directly to open a particular repository or inspect timings.
 
@@ -49,7 +51,13 @@ Choose the local file totals or press ⇧⌘U outside a text field for the stora
 
 A local database failure affects workspace operations independently of the size comparison. Check free space, permissions or drive availability when the message identifies that cause. Keep the data directory intact. When a background read fails in an open workspace, Banian attempts up to five fresh reads with increasing delays. It never resubmits a rejected edit. If a save fails, copy unsaved text somewhere private before reloading with ⌘R. Check the current revision before saving again. Export existing saved changes before resolving a stale base.
 
-Run `python3 -Bu zig/check_grove_storage.py recovery` at the repository root to exercise database access failure, damage, rollback and recovery on disposable fixtures. Mac tests use a capture-only folder selection stub. A normal build always uses the OS picker.
+After running `./prepare-core.sh` with no arguments, run this from `desktop` to test database access failure, damage, rollback and recovery on disposable fixtures.
+
+```sh
+GROVE_BIN="$PWD/target/core/bin/grove" python3 -Bu target/hub/zig/check_grove_storage.py recovery
+```
+
+If you supplied a Hub checkout to `./prepare-core.sh`, replace `target/hub` with that checkout's path. The Mac smoke test substitutes a folder selection in capture builds only. A normal build uses the OS picker.
 
 ### Shortcuts
 

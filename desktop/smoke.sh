@@ -18,6 +18,9 @@ mkdir "$repo/grove"
 printf '# Grove fixture\n' > "$repo/README.md"
 git -C "$repo" add README.md
 git -C "$repo" -c user.name=Grove -c user.email=grove@example.invalid -c commit.gpgSign=false commit -qm "Seed"
+head="$(git -C "$repo" rev-parse HEAD)"
+# The app reads the commit. A developer's in-progress checkout must survive too.
+printf 'Local work in progress\n' > "$repo/README.md"
 before="$(shasum -a 256 "$repo/README.md")"
 unset GROVE_SMOKE GROVE_PICK GROVE_METER GROVE_COMPACT GROVE_MOUSE_PICK GROVE_GALLERY_SMOKE GROVE_PAGE GROVE_RECOVERY
 GROVE_CAPTURE="$GROVE_HOME/gallery.png" GROVE_HOME="$GROVE_HOME/unused" GROVE_GALLERY_SMOKE=1 "$app" --components
@@ -40,11 +43,25 @@ assert view["storage"]["disk_bytes"] is None
 GROVE_SMOKE=1 GROVE_CAPTURE="$GROVE_HOME/issue.png" "$app" --repo "$repo"
 test -s "$GROVE_HOME/issue.png"
 "$cli" tab --repo "$repo" --tab code >/dev/null
-"$cli" state --repo "$repo" | python3 -c '
+GROVE_CAPTURE="$GROVE_HOME/reopened.png" GROVE_PICK="$repo" GROVE_COMPACT=1 "$app"
+test -s "$GROVE_HOME/reopened.png"
+"$cli" state --repo "$repo" | python3 -I -c '
 import json, sys
 state = json.load(sys.stdin)["data"]
-assert state["edited"] and state["content"].startswith("grove\n")
+assert (state["branch"], state["tab"], state["path"]) == ("main", "code", "README.md")
+assert state["edited"] and state["content"] == "grove\n# Grove fixture\n"
 assert state["issues"][0]["title"] == "smoke"
 '
+# A different private home must see the commit, without the edit or discussion.
+other="$(mktemp -d "$GROVE_HOME/other.XXXXXXXX")"
+GROVE_HOME="$other" "$cli" open --repo "$repo" --path README.md | python3 -I -c '
+import json, sys
+state = json.load(sys.stdin)["data"]
+assert state["branch"] == "main" and state["content"] == "# Grove fixture\n"
+assert not state["edited"] and not state["issues"]
+'
+test "$(git -C "$repo" symbolic-ref --short HEAD)" = main
+test "$(git -C "$repo" rev-parse HEAD)" = "$head"
+git -C "$repo" diff --cached --quiet
 test "$(shasum -a 256 "$repo/README.md")" = "$before"
-echo "Verified persistence and original README"
+echo "Verified private edit after reopen, separate home and unchanged working tree"
