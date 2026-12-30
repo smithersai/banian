@@ -4,17 +4,25 @@ Clone [Banian](https://github.com/smithersai/banian) and work from its root. No 
 
 ## Browser and website
 
-Use Node 26 with npm, Python 3.10+, Git and Bun 1.4.1. CI pins Node in [.node-version](.node-version). Dependency installation and downloading Chromium require network access. The static build, local workspace and fixture tests require no Banian account.
+### Preview a local edit
+
+Use Node 26.5+ with npm (CI uses [.node-version](.node-version)) and Python 3.10+. In a fresh checkout, install just the runtime dependencies. This needs network access once. Skip the install if you already have the full dependencies.
+
+```sh
+npm ci --ignore-scripts --omit=dev
+npm run preview
+```
+
+Open the printed **Workspace** link. Click **Choose a folder** and select [examples/seed](examples/seed). Follow the [four-byte example](README.md#try-it) from step 3. Download the edited file to a separate folder before closing the tab. Reopen both files on disk. The download should read `oak` and the original should still read `seed`.
+
+The preview rebuilds the site, serves only `web/dist` on an available loopback port and prints gallery and home links too. Local editing works offline without a Banian account. Stop with Ctrl-C and rerun after changes. For a build without a server, run `npm run build`. Hosted pairing requires the Worker.
+
+### Run the full suite
+
+Use Git and Bun 1.4.1 as well. Restore the full dependencies before running tests, including after a preview-only install. Downloading Chromium also requires network access.
 
 ```sh
 npm ci --ignore-scripts
-npm run build
-python3 -m http.server 8080 --bind 127.0.0.1 --directory web/dist
-```
-
-Open [the workspace](http://127.0.0.1:8080/app/) and follow the [four-byte example](README.md#try-it). The [gallery](http://127.0.0.1:8080/components/) and [landing page](http://127.0.0.1:8080/) are part of the same build. Stop the server with Ctrl-C. A static server has no hosted pairing endpoint. Exercise that flow with the isolated Worker tests.
-
-```sh
 npx playwright install --only-shell chromium
 npm test
 ```

@@ -6,14 +6,13 @@
 
 Design and review changes on the web first. The web target is a standard TypeScript app. Today's implementation uses JavaScript modules and CSS. Start at [portal.js](portal.js), [workspace.mjs](workspace.mjs) and [browser.mjs](browser.mjs). The native app is a separate, optimized Rust and GPUI client over the Zig core. Its views are not the browser implementation. Parity is a goal to verify for each change.
 
-Build the web reference from the repository root after [installing the pinned dependencies](../DEVELOPMENT.md).
+From the repository root, follow the [preview setup](../DEVELOPMENT.md#preview-a-local-edit) or use an existing full install.
 
 ```sh
-node web/build.mjs
-python3 -m http.server 8080 --bind 127.0.0.1 --directory web/dist
+npm run preview
 ```
 
-Open [the local workspace](http://127.0.0.1:8080/app/) directly. The static server exercises unpaired onboarding and file editing. Run the [automated checks](#testing) for the local Worker, WebSocket and pairing paths. Use the shipping URL for final web review.
+Open the printed **Workspace** link and choose [examples/seed](../examples/seed) for a disposable edit. The static server exercises unpaired onboarding and file editing. Run the [automated checks](#testing) for the local Worker, WebSocket and pairing paths. Use the shipping URL for final web review.
 
 ### Example handoff to native
 
@@ -92,7 +91,7 @@ Newsreader and its license come from [the bundled font directory](./theme/newsre
 and fern fronds around the painted sprites. The frond lengths use the measured
 bytes in [content.mjs](content.mjs). All assets are served locally. The page is silent.
 
-To check a build, open the local URL above. Watch seeds reach the banks and the
+Open the **Home** link printed by `npm run preview`. Watch seeds reach the banks and the
 forest grow. Click or tap the painting to scatter seeds. Scroll partway down and
 back up to see the pond blend into the underwater scene. Follow **Scroll to explore**
 to see file systems bloom on a laptop, in the cloud and in a browser. Scroll on
