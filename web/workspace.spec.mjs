@@ -382,8 +382,41 @@ test("a fork keeps the open local version when the source is replaced on disk", 
   expect(await readFile(source, "utf8")).toBe("external change")
 })
 
+test("editing a second path preserves the parent and sibling bytes after disk replacement", async ({ page, context }, info) => {
+  await page.goto("/app/")
+  await checkWelcome(page)
+  await context.setOffline(true)
+  const files = { "guide/README.md": "Guide\n", "api/README.md": "\uFEFFAPI\r\nKeep\n", "NOTICE": "control" }
+  const root = await choose(page, info, files)
+  const editor = page.getByLabel("File content")
+  const branches = page.getByLabel("Select branch")
+  await page.getByRole("button", { name: "guide/README.md" }).click()
+  await expect(editor).toHaveValue("Guide\n")
+  await fork(page, "sibling")
+  await branches.selectOption("main")
+  await fork(page, "draft")
+  await page.getByRole("button", { name: "api/README.md" }).click()
+  await expect(editor).toHaveValue("API\nKeep\n")
+  await editor.fill("Draft\nKeep\n")
+  const source = join(root, "api/README.md")
+  await writeFile(source, "outside change")
+
+  for (const name of ["main", "sibling", "draft"]) {
+    await branches.selectOption(name)
+    await expect(editor).toHaveValue(name === "draft" ? "Draft\nKeep\n" : "API\nKeep\n")
+    const pending = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Download branch ZIP" }).click()
+    const archive = info.outputPath(name + ".zip")
+    await (await pending).saveAs(archive)
+    await extractBranch(archive, info.outputPath(name), name === "draft"
+      ? { ...files, "api/README.md": "\uFEFFDraft\r\nKeep\n" } : files)
+  }
+  expect(await readFile(source, "utf8")).toBe("outside change")
+})
+
 test("forking a GitHub preview needs no new read and keeps edits isolated offline", async ({ page }) => {
   const reads = []
+  let online = true
   await page.route("https://api.github.com/**", route => {
     const path = new URL(route.request().url()).pathname
     if (path.includes("/git/trees/")) return route.fulfill({ json: { tree: [
@@ -392,8 +425,8 @@ test("forking a GitHub preview needs no new read and keeps edits isolated offlin
     ] } })
     if (path.includes("/git/blobs/")) {
       reads.push(path.split("/").at(-1))
-      if (reads.length > 1) return route.abort("internetdisconnected")
-      return route.fulfill({ json: { content: "c2VlZA==" } })
+      if (!online) return route.abort("internetdisconnected")
+      return route.fulfill({ json: { content: path.endsWith("/other") ? "Z3Jhc3M=" : "c2VlZA==" } })
     }
     return route.fulfill({ json: { default_branch: "trunk" } })
   })
@@ -403,6 +436,7 @@ test("forking a GitHub preview needs no new read and keeps edits isolated offlin
   await page.getByRole("button", { name: "Open repo" }).click()
   const editor = page.getByLabel("File content")
   await expect(editor).toHaveValue("seed")
+  online = false
   await fork(page, "canopy")
   await expect(editor).toHaveValue("seed")
   await editor.fill("oak")
@@ -416,6 +450,19 @@ test("forking a GitHub preview needs no new read and keeps edits isolated offlin
   await page.getByLabel("Select branch").selectOption("canopy")
   await expect(editor).toHaveValue("oak")
   expect(reads).toEqual(["readme", "other"])
+
+  // Open another path after the fork. Switching branches must reuse the
+  // displayed version even if connectivity drops before the first edit.
+  online = true
+  await page.getByRole("button", { name: "other.txt" }).click()
+  await expect(editor).toHaveValue("grass")
+  online = false
+  await page.getByLabel("Select branch").selectOption("trunk")
+  await expect(editor).toHaveValue("grass")
+  await editor.fill("root")
+  await page.getByLabel("Select branch").selectOption("canopy")
+  await expect(editor).toHaveValue("grass")
+  expect(reads).toEqual(["readme", "other", "other"])
 })
 
 test("a slow GitHub response cannot replace a folder opened and edited in the meantime", async ({ page }, info) => {

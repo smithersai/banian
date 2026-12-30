@@ -287,7 +287,9 @@ Web-first review applies to shared productivity experiences. The homepage illust
 
 The 1 MB preview limit applies to imported files. If an edit grows beyond 1,000,000 bytes, you can still switch branches, return to that edit and download it offline in the same tab. Save the download separately and open it in a local editor before closing the tab. Importing that larger file again is subject to the same preview limit.
 
-Forking keeps the open text file’s successfully loaded bytes in this tab. The parent and fork can reopen that version even if the local file changes on disk or GitHub goes offline. Other files still load on demand. To check, open a disposable file, change it outside Banian, fork and edit the child. Switch back to verify the parent still shows the initial text and the outside change remains on disk. Save downloads before closing the workspace.
+When you fork, switch branches or edit an open text file, Banian keeps its loaded source bytes in this tab. Other branches using that version can still open it if the local file changes or GitHub goes offline. Unread files still need their source. Save downloads before closing the workspace.
+
+To check, fork with `guide/README.md` open. Edit `api/README.md` on the fork, then change the same file outside Banian. The parent should show the original API text and the fork should show your edit. Extract each branch ZIP separately and check both README paths. The outside change should remain on disk.
 
 **Choose a folder** uses a browser picker and reads previews locally. **Advanced** sends the chosen repository name and tree and blob requests directly to GitHub without credentials. Its tree and new blob reads need network access. Files already replaced by edits are in-memory blobs. The browser never pushes those changes. A failed preview can be retried without reimporting the project. Avoid reloading a tab with edits.
 

@@ -175,10 +175,13 @@ export function mount(root, branchExport) {
     editor.spellcheck = false
     editor.setAttribute("aria-label", "File content")
     editor.disabled = true
-    // Pin only the source being previewed at fork time. Other files stay lazy
-    // and all branches sharing this version reuse the same bytes.
+    // An edit or branch switch must not strand other branches if the source
+    // changes on disk or goes offline. Share the loaded bytes by file identity.
     const snapshots = new WeakMap()
     let preview, version, current, pendingFile, reading = 0
+    function pinPreview() {
+      if (preview) snapshots.set(preview.file, preview.bytes)
+    }
     const archive = git ? null : branchExport?.(files.size, () => {
       // Export the displayed version, including pinned fork bytes. Never
       // re-encode a file from the textarea or fetch a GitHub tree.
@@ -217,7 +220,6 @@ export function mount(root, branchExport) {
         field.reportValidity()
         return
       }
-      if (preview) snapshots.set(preview.file, preview.bytes)
       copies.set(newName, new Map(copies.get(branch)))
       originals.set(newName, new Map(originals.get(branch)))
       storage.add(newName, copies.get(newName))
@@ -307,6 +309,7 @@ export function mount(root, branchExport) {
     }
     editor.oninput = () => {
       archive?.reset()
+      pinPreview()
       preview = null
       const changed = originals.get(branch)
       const reverted = editor.value === original.text
@@ -353,7 +356,10 @@ export function mount(root, branchExport) {
       branches.value = branch
       usage()
       paths()
-      if (current) readFile(current)
+      if (current) {
+        pinPreview()
+        readFile(current)
+      }
     }
     search.oninput = paths
     branches.onchange = () => { branch = branches.value; refresh() }
