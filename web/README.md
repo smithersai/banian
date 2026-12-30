@@ -214,6 +214,8 @@ Web-first review applies to shared productivity experiences. The homepage illust
 
 The 1 MB preview limit applies to imported files. If an edit grows beyond 1,000,000 bytes, you can still switch branches, return to that edit and download it offline in the same tab. Save the download separately and open it in a local editor before closing the tab. Importing that larger file again is subject to the same preview limit.
 
+Forking keeps the open text file’s successfully loaded bytes in this tab. The parent and fork can reopen that version even if the local file changes on disk or GitHub goes offline. Other files still load on demand. To check, open a disposable file, change it outside Banian, fork and edit the child. Switch back to verify the parent still shows the initial text and the outside change remains on disk. Save downloads before closing the workspace.
+
 **Choose a folder** uses a browser picker and reads previews locally. **Advanced** sends the chosen repository name and tree and blob requests directly to GitHub without credentials. Its tree and new blob reads need network access. Files already replaced by edits are in-memory blobs. The browser never pushes those changes. A failed preview can be retried without reimporting the project. Avoid reloading a tab with edits.
 
 [github.mjs](github.mjs) distinguishes network, request limits, public visibility and service errors. Display only known causes. GitHub may return a 404 for a repository unavailable to anonymous users. Show the later applicable reset or retry time in local time when exposed. Never copy a response body into the page. The tests in github.test.mjs and workspace.spec.mjs simulate failed public requests and lost local access, then check retry, privacy and intact edits.

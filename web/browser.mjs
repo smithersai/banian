@@ -123,7 +123,10 @@ export function mount(root) {
     editor.spellcheck = false
     editor.setAttribute("aria-label", "File content")
     editor.disabled = true
-    let current, pendingFile, reading = 0
+    // Pin only the source being previewed at fork time. Other files stay lazy
+    // and all branches sharing this version reuse the same bytes.
+    const snapshots = new WeakMap()
+    let preview, current, pendingFile, reading = 0
     const readStatus = el("p", "", "read-status")
     readStatus.setAttribute("role", "status")
     const retry = button("Try again", () => readFile(current), "", { mark: "retry" })
@@ -142,6 +145,7 @@ export function mount(root) {
         field.reportValidity()
         return
       }
+      if (preview) snapshots.set(preview.file, preview.bytes)
       copies.set(newName, new Map(copies.get(branch)))
       storage.add(newName, copies.get(newName))
       branch = newName
@@ -170,6 +174,7 @@ export function mount(root) {
     download.disabled = true
     async function readFile(path) {
       pendingFile?.abort()
+      preview = null
       const request = pendingFile = new AbortController()
       const index = ++reading
       retry.hidden = true
@@ -195,7 +200,7 @@ export function mount(root) {
       readStatus.textContent = "Opening file…"
       let bytes
       try {
-        bytes = await file.arrayBuffer(request.signal)
+        bytes = snapshots.get(file) ?? await file.arrayBuffer(request.signal)
       } catch (error) {
         const message = error instanceof WorkspaceError ? error.message : git
           ? "Banian couldn’t read the file data. Try again. Your edits remain in this tab."
@@ -210,12 +215,14 @@ export function mount(root) {
         if (text.includes("\x00")) return issue("This file contains binary data. Select a UTF-8 text file.")
         readStatus.textContent = ""
         editor.value = text
+        if (!edits.has(file)) preview = { file, bytes }
         editor.disabled = download.disabled = false
       } catch {
         issue("This file isn’t valid UTF-8. Select a UTF-8 text file.")
       }
     }
     editor.oninput = () => {
+      preview = null
       const files = copies.get(branch)
       const next = new Blob([editor.value])
       edits.add(next)

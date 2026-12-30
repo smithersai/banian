@@ -178,6 +178,63 @@ test("mobile search, empty folders, limits and duplicate branch recovery", async
   expect(await page.locator("#grove-space").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
+test("a fork keeps the open local version when the source is replaced on disk", async ({ page, context }, info) => {
+  await page.goto("/app/")
+  await checkWelcome(page)
+  await context.setOffline(true)
+  const root = await choose(page, info, { "README.md": "seed", "other.txt": "control" })
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("seed")
+  const source = join(root, "README.md")
+  await writeFile(source, "external change")
+  await fork(page, "canopy")
+  await expect(editor).toHaveValue("seed")
+  await editor.fill("oak")
+  await page.getByRole("button", { name: "other.txt" }).click()
+  await expect(editor).toHaveValue("control")
+  await page.getByLabel("Select branch").selectOption("main")
+  await page.getByRole("button", { name: "README.md" }).click()
+  await expect(editor).toHaveValue("seed")
+  await page.getByLabel("Select branch").selectOption("canopy")
+  await expect(editor).toHaveValue("oak")
+  expect(await readFile(source, "utf8")).toBe("external change")
+})
+
+test("forking a GitHub preview needs no new read and keeps edits isolated offline", async ({ page }) => {
+  const reads = []
+  await page.route("https://api.github.com/**", route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.includes("/git/trees/")) return route.fulfill({ json: { tree: [
+      { path: "README.md", type: "blob", size: 4, sha: "readme" },
+      { path: "other.txt", type: "blob", size: 5, sha: "other" }
+    ] } })
+    if (path.includes("/git/blobs/")) {
+      reads.push(path.split("/").at(-1))
+      if (reads.length > 1) return route.abort("internetdisconnected")
+      return route.fulfill({ json: { content: "c2VlZA==" } })
+    }
+    return route.fulfill({ json: { default_branch: "trunk" } })
+  })
+  await page.goto("/app/")
+  await page.locator(".advanced summary").click()
+  await page.getByLabel("Public GitHub repository").fill("grove/sample")
+  await page.getByRole("button", { name: "Open repo" }).click()
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("seed")
+  await fork(page, "canopy")
+  await expect(editor).toHaveValue("seed")
+  await editor.fill("oak")
+  await page.getByLabel("Select branch").selectOption("trunk")
+  await expect(editor).toHaveValue("seed")
+  expect(reads).toEqual(["readme"])
+  await page.getByRole("button", { name: "other.txt" }).click()
+  await expect(page.locator(".read-status")).toHaveText(/connection/)
+  await page.getByRole("button", { name: "README.md" }).click()
+  await page.getByLabel("Select branch").selectOption("canopy")
+  await expect(editor).toHaveValue("oak")
+  expect(reads).toEqual(["readme", "other"])
+})
+
 test("a slow GitHub response cannot replace a folder opened and edited in the meantime", async ({ page }, info) => {
   // The public GitHub service cannot guarantee this ordering. Hold the tree
   // until a real folder has been selected, then release it after the first edit.
