@@ -237,9 +237,8 @@ impl Grove {
                         .child(
                             row()
                                 .flex_wrap()
-                                .pl(px(14.))
-                                .gap(px(18.))
-                                .child(leaf_action(
+                                .gap(px(14.))
+                                .child(primary_action(
                                     "review-toggle",
                                     if reviewing {
                                         "End review"

@@ -60,7 +60,7 @@ Use ⌘O for another repository, ⌘F to filter a directory, ⌘R to refresh Git
 To update this development build, quit Banian and replace the app bundle with a build from the same revision as its core. Keep your Banian home when replacing or removing the app. Saved private edits and discussions live there. There is no automated migration or recovery from a deleted data folder.
 
 The forest painting, tree mark and app icon come from the [Banian site](../web). They are bundled and available offline.
-The primary action uses the site's [illustrated button](../web) with bundled leaf and twig SVGs. The hit area stays fixed while the artwork responds to hover. There is no animation loop.
+Native primary actions match the [gold web button](../web/primary.css). GPUI draws the gradient and bevel locally, using two color stops and circular corners. Hover, press and keyboard focus keep the hit area fixed. The Mac folder button shows ⌘O in place of the web arrow.
 
 Newsreader regular and italic come from the [same web fonts](../web/theme/newsreader). To regenerate the embedded TrueType files, decompress the two Latin standard WOFF2 files with FontTools, preserving timestamps and variation axes. Keep [the license](assets/Newsreader-OFL.txt) in the bundle. The app registers the fonts in process, with Georgia as a fallback. Native controls use the macOS system font and code uses Menlo. The web uses Geist and Geist Mono.
 

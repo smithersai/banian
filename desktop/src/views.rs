@@ -466,18 +466,16 @@ impl Grove {
                         .when(!narrow, |e| e.child("Choose a folder")),
                 )
                 .child(
-                    crate::theme::leaf_face(
+                    crate::theme::primary_face(
                         control("connect", "Manage agent connection", dialog("connect"), cx),
                         false,
-                        cx,
                     )
                     .flex_none()
                     .h(px(34.))
                     .px(px(14.))
                     .whitespace_nowrap()
-                    .text_color(rgb(FOREST))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(icon("agent", 17., FOREST))
+                    .child(icon("agent", 17., PINE))
                     .child(if state.agents.is_empty() {
                         "Connect agent".to_string()
                     } else {
@@ -637,7 +635,7 @@ impl Grove {
                     .child("Opening repository…"),
             );
         } else {
-            actions = actions.child(crate::theme::leaf_action(
+            actions = actions.child(crate::theme::primary_action(
                 "choose",
                 "Choose a folder",
                 Some("⌘O"),

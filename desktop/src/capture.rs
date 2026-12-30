@@ -166,6 +166,26 @@ pub fn start(w: &Window, cx: &mut Context<Grove>) {
                 let width = cx
                     .update(|w, _| f32::from(w.viewport_size().width))
                     .unwrap();
+                // Start review with the pointer, then activate the same focused
+                // primary after its label changes. Both actions stay in the demo.
+                type_keys(cx, "cmd-2");
+                settle(&view, cx).await;
+                if width < 950. {
+                    click(cx, 125., 255.);
+                } else {
+                    click(cx, 382., 413.);
+                }
+                settle(&view, cx).await;
+                view.read_with(cx, |v, _| assert!(v.gallery.as_ref().unwrap().on("review")))
+                    .unwrap();
+                type_keys(cx, "enter");
+                settle(&view, cx).await;
+                view.read_with(cx, |v, _| {
+                    let gallery = v.gallery.as_ref().unwrap();
+                    assert_eq!(gallery.last, "review");
+                    assert!(!gallery.on("review"));
+                })
+                .unwrap();
                 if width < 950. {
                     click(cx, 8. + (width - 16.) * 2.5 / 7., 86.);
                 } else {

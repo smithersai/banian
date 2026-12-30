@@ -44,6 +44,7 @@ impl AssetSource for Artwork {
             "device" => "M4 4H20V16H4ZM2 20H22",
             "refresh" => "M4 10A8 8 0 0 1 18 6L20 9M20 4V9H15M20 14A8 8 0 0 1 6 18L4 15M4 20V15H9",
             "plus" => "M12 4V20M4 12H20",
+            "branch-arrow" => "M2 12h20l-7-7m7 7-7 7M11 12Q4 11 4 5q7 1 7 7Zm2 0q1 6-5 7q0-6 5-7Z",
             "back" => "M20 12H4M11 5L4 12L11 19",
             _ => return Ok(None),
         };

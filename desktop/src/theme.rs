@@ -1,11 +1,10 @@
 use crate::{Grove, input::Field};
+use gpui::{BoxShadow, linear_color_stop, linear_gradient, rgba};
 use gpui::{
     Context, Div, ElementId, Entity, Focusable, FontWeight, Role, Stateful, Svg, Window, div,
     prelude::*, px, rgb, svg,
 };
-use gpui::{ObjectFit, RenderImage, img};
 use serde_json::Value;
-use std::sync::{Arc, OnceLock};
 
 pub const CREAM: u32 = 0xfff9df;
 pub const FOREST: u32 = 0x062c27;
@@ -156,58 +155,53 @@ pub fn control(
         .active(|s| s.opacity(0.82))
         .on_click(cx.listener(move |view, _, w, cx| view.invoke(action.clone(), w, cx)))
 }
-static LEAF: OnceLock<Option<Arc<RenderImage>>> = OnceLock::new();
-static TWIG: OnceLock<Option<Arc<RenderImage>>> = OnceLock::new();
 
-pub fn leaf_face(button: Stateful<Div>, large: bool, cx: &mut Context<Grove>) -> Stateful<Div> {
-    let leaf = LEAF.get_or_init(|| {
-        cx.svg_renderer()
-            .render_single_frame(include_bytes!("../../web/leaf.svg"), 2.)
-            .ok()
-    });
-    let (x, y) = if large { (10., 11.) } else { (2., 2.) };
-    let button = button
-        .relative()
-        .group("grove-leaf")
-        .rounded_full()
-        .text_color(rgb(FOREST))
-        .focus_visible(|s| s.border(px(0.)).underline())
-        .active(|s| s.opacity(0.92));
-    let Some(leaf) = leaf else {
-        return button.bg(rgb(CREAM)).hover(|s| s.bg(rgb(0xffefb3)));
+// Match web/primary.css. GPUI uses two gradient stops and circular corner radii.
+pub fn primary_face(button: Stateful<Div>, large: bool) -> Stateful<Div> {
+    let (round, tight) = if large { (21., 14.) } else { (15., 9.) };
+    let face = |top, bottom| {
+        // Metal scales the gradient by aspect ratio. Keep the light above the label on wide controls.
+        linear_gradient(
+            178.,
+            linear_color_stop(rgb(top), 0.),
+            linear_color_stop(rgb(bottom), 1.),
+        )
+    };
+    let bevel = |focus: bool| {
+        let mut layers = vec![
+            BoxShadow::new(px(0.), px(2.), rgb(0xfffdeb).into()).inset(),
+            BoxShadow::new(px(0.), px(-3.), rgb(0xd49a46).into()).inset(),
+            BoxShadow::new(px(0.), px(2.), rgb(0x81532d).into()),
+            BoxShadow::new(px(0.), px(5.), rgba(0x001d2180).into()).blur_radius(px(10.)),
+        ];
+        if focus {
+            layers.push(BoxShadow::new(px(0.), px(0.), rgb(FOREST).into()).spread_radius(px(3.)));
+            layers.push(BoxShadow::new(px(0.), px(0.), rgb(CREAM).into()).spread_radius(px(5.)));
+        }
+        layers
     };
     button
-        .child(
-            div()
-                .absolute()
-                .left(px(-x))
-                .right(px(-x))
-                .top(px(-y))
-                .bottom(px(-y))
-                .group_hover("grove-leaf", |s| s.opacity(0.91))
-                .child(img(leaf.clone()).size_full().object_fit(ObjectFit::Fill)),
-        )
-        .when(large, |button| {
-            let twig = TWIG.get_or_init(|| {
-                cx.svg_renderer()
-                    .render_single_frame(include_bytes!("../../web/twig.svg"), 2.)
-                    .ok()
-            });
-            button.when_some(twig.clone(), |button, twig| {
-                button.child(
-                    div()
-                        .absolute()
-                        .left(px(-21.))
-                        .top(px(-10.))
-                        .size(px(62.))
-                        .group_hover("grove-leaf", |s| s.opacity(0.91))
-                        .child(img(twig).size_full().object_fit(ObjectFit::Fill)),
-                )
-            })
+        .rounded(px(tight))
+        .rounded_tl(px(round))
+        .rounded_br(px(round))
+        .text_color(rgb(PINE))
+        .border_1()
+        .border_color(rgb(0xffe8a9))
+        .bg(face(0xfff9d6, 0xefc66d))
+        .shadow(bevel(false))
+        .focus_visible(|s| s.shadow(bevel(true)))
+        .hover(|s| s.bg(face(0xfffde9, 0xffda7c)))
+        .active(|s| {
+            s.bg(rgb(0xf4d187)).text_color(rgb(BARK)).shadow(vec![
+                BoxShadow::new(px(0.), px(3.), rgba(0x9e63265c).into())
+                    .blur_radius(px(4.))
+                    .inset(),
+                BoxShadow::new(px(0.), px(1.), rgb(0x81532d).into()),
+            ])
         })
 }
 
-pub fn leaf_action(
+pub fn primary_action(
     id: &'static str,
     label: &str,
     shortcut: Option<&str>,
@@ -215,19 +209,21 @@ pub fn leaf_action(
     cx: &mut Context<Grove>,
 ) -> Stateful<Div> {
     let button = control(id, label, action, cx);
-    leaf_face(button, true, cx)
-        .w(px(220.))
-        .h(px(54.))
+    primary_face(button, true)
+        .w(px(210.))
+        .h(px(52.))
         .flex_none()
         .justify_center()
-        .pl(px(38.))
-        .pr(px(27.))
-        .gap(px(12.))
+        .px(px(20.))
+        .gap(px(14.))
         .text_size(px(17.))
         .line_height(px(23.))
         .font_weight(FontWeight::SEMIBOLD)
         .whitespace_nowrap()
-        .child(div().relative().flex_none().child(label.to_owned()))
+        .child(div().flex_none().child(label.to_owned()))
+        .when(shortcut.is_none(), |e| {
+            e.child(icon("branch-arrow", 22., PINE))
+        })
         .when_some(shortcut, |e, key| {
             e.child(
                 div()
@@ -258,7 +254,7 @@ pub fn button(
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap();
     let button = if primary {
-        leaf_face(button, false, cx)
+        primary_face(button, false)
             .px(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
     } else {
@@ -275,7 +271,7 @@ pub fn button(
     };
     button
         .when(!symbol.is_empty(), |e| {
-            e.child(icon(symbol, 16., if primary { FOREST } else { ACCENT }))
+            e.child(icon(symbol, 16., if primary { PINE } else { ACCENT }))
         })
         .child(div().relative().child(label.to_owned()))
 }
