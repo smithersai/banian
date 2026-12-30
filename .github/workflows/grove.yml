@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: grove-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+# Keep Linux checks moving while a previous revision waits for a Mac runner.
 jobs:
   web:
     name: Website, workspace, MCP and galleries
+    concurrency:
+      group: grove-web-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -34,6 +34,9 @@ jobs:
 
   mac:
     name: Banian with zgpui and the pinned Hub core
+    concurrency:
+      group: grove-mac-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: macos-26
     timeout-minutes: 35
     defaults:

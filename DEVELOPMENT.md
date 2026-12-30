@@ -19,6 +19,8 @@ The preview rebuilds the site, serves only `web/dist` on an available loopback p
 
 ### Run the full suite
 
+The [Banian workflow](.github/workflows/grove.yml) queues web and Mac checks independently. Before release, verify both jobs passed on the same candidate commit. If a newer push superseded a pending job, check that the new commit contains the change and verify both jobs there.
+
 Use Git and Bun 1.4.1 as well. Restore the full dependencies before running tests, including after a preview-only install. Downloading Chromium also requires network access.
 
 ```sh
