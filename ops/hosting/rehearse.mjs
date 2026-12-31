@@ -84,7 +84,9 @@ export async function rehearse(root, sourceURL, out) {
       // Restore the GitHub stand-in solely from the backup. Write a new
       // synthetic commit only to the isolated Hub and this stand-in.
       const copy = join(dir, "mirror.git")
-      await git(dir, ["clone", "--quiet", "--bare", bundle, copy])
+      await git(dir, ["clone", "--quiet", "--bare", "--branch", "main", bundle, copy])
+      assert.equal(await git(copy, ["symbolic-ref", "HEAD"]), "refs/heads/main")
+      assert.equal(await git(copy, ["rev-parse", "HEAD"]), source.heads.get("refs/heads/main"))
       const remote = gitRemote(copy)
       assert.ok(same(await remote.read(dir), source.heads))
       const parent = source.heads.get("refs/heads/main")
@@ -111,7 +113,7 @@ export async function rehearse(root, sourceURL, out) {
       assert.ok(same(source.heads, await tips(dir, sourceURL)))
       const receipt = {
         timestamp: new Date(), hub: revision, branches: Object.fromEntries(source.heads), commits: source.commits,
-        backupSha256: digest, storage: "Hub S3 adapter with simulated conditional object store",
+        backupSha256: digest, restoredHead: "refs/heads/main", storage: "Hub S3 adapter with simulated conditional object store",
         mirror: "disposable bare repository", coldCloneExact: true, unsignedReadDenied: true,
         lostIndexReply: bucket.lost(), mirrorOutcome: lost.outcome, mirrorReplay: "current",
         downstreamDrift: "blocked", upstreamUnchanged: true,

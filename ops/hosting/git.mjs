@@ -55,9 +55,12 @@ export async function tips(dir, url, auth) {
   return parseRefs(await git(dir, ["ls-remote", "--refs", url, "refs/heads/*", "refs/tags/*"], auth))
 }
 
-export async function clone(dir, url, auth) {
+export async function clone(dir, url, auth, restore = false) {
   const repo = join(dir, "copy.git")
-  await git(dir, ["clone", "-q", "--bare", "--no-local", url, repo], auth)
+  // Bundles advertise HEAD by object ID. Multiple branches may share that
+  // ID, so never infer the symbolic name when restoring a frozen snapshot.
+  const options = restore ? ["--branch", "main"] : []
+  await git(dir, ["clone", "-q", "--bare", "--no-local", ...options, url, repo], auth)
   const heads = parseRefs(await git(repo, ["for-each-ref", "--format=%(objectname)%09%(refname)"]))
   if (!heads.has(main) || await git(repo, ["symbolic-ref", "HEAD"]) !== main) throw Error("expected main")
   await git(repo, ["fsck", "--strict", "--no-dangling"])
@@ -80,10 +83,16 @@ export async function clone(dir, url, auth) {
 }
 
 export async function backup(source, filename) {
-  await git(source.repo, ["bundle", "create", filename, "--branches"])
+  await git(source.repo, ["bundle", "create", filename, "--branches", "HEAD"])
   await git(source.repo, ["bundle", "verify", filename])
-  const refs = await git(source.repo, ["bundle", "list-heads", filename])
-  if (!same(source.heads, parseRefs(refs.replaceAll(" ", "\t")))) throw Error("backup mismatch")
+  const refs = (await git(source.repo, ["bundle", "list-heads", filename])).split("\n")
+  const head = source.heads.get(main) + " HEAD"
+  if (!refs.includes(head) || !same(source.heads, parseRefs(refs.filter(line => line !== head)
+    .join("\n").replaceAll(" ", "\t")))) throw Error("backup mismatch")
+  await temp(async dir => {
+    const restored = await clone(dir, filename, undefined, true)
+    if (!same(restored.heads, source.heads) || restored.commits !== source.commits) throw Error("restore mismatch")
+  })
   return createHash("sha256").update(await readFile(filename)).digest("hex")
 }
 
