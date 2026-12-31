@@ -14,30 +14,66 @@ export function textVersion(bytes) {
   // even when the user clears all text and starts typing again.
   const mixed = text.includes("\r") && /[\r\n]/.test(text.replaceAll(first, ""))
   let previous = displayed
-  let endings = mixed ? text.match(/\r\n?|\n/g) : null
+  const initial = mixed ? text.match(/\r\n?|\n/g) : null
+  let endings = initial
+  // The textarea handles the text history. Keep only the separator changes
+  // it cannot represent, scoped to this open file, never one copy per key.
+  const undo = [], redo = []
+  let prior
+  function replace(line, remove, insert) {
+    const removed = endings.slice(line, line + remove)
+    if (remove || insert.length) endings = endings.slice(0, line).concat(insert, endings.slice(line + remove))
+    return { line, remove: insert.length, insert: removed }
+  }
+
+  function replay(from, to, count, reset) {
+    // A browser can group several line removals into a single undo event.
+    // Confirm the whole group before changing any separator.
+    let size = endings.length
+    let i = from.length
+    // Only reverting manually can change styles without changing line count.
+    if (reset && i && from[i - 1].remove === from[i - 1].insert.length) i--
+    while (size !== count && i) {
+      const change = from[--i]
+      size += change.insert.length - change.remove
+    }
+    if (size !== count) return false
+    while (from.length > i) {
+      const { line, remove, insert } = from.pop()
+      to.push(replace(line, remove, insert))
+    }
+    return true
+  }
+
   return {
     text: displayed,
-    edit(value, caret = 0) {
+    edit(value, caret = 0, inputType) {
       let raw = value
-      if (endings && value === displayed) {
-        // Undo can restore a removed line with a non-default separator.
-        endings = text.match(/\r\n?|\n/g)
-        previous = displayed
-        raw = text
-      } else if (endings) {
-        // Preserve separators before and after the changed range. Reuse any
-        // replaced separators in order, using the first style for new lines.
-        const delta = (value.match(/\n/g)?.length ?? 0) - endings.length
-        if (delta) {
+      if (endings) {
+        const count = value.match(/\n/g)?.length ?? 0
+        const delta = count - endings.length
+        // Without InputEvent metadata only infer an immediate exact reversal.
+        const backward = inputType === "historyUndo" || (!inputType && value === prior)
+        const restored = backward ? replay(undo, redo, count, previous === displayed)
+          : inputType === "historyRedo" && replay(redo, undo, count, value === displayed)
+        if (!restored) redo.length = 0
+        if (!restored && value === displayed) {
+          // A manual revert must also restore the original separator styles.
+          let start = 0, end = count
+          while (start < end && initial[start] === endings[start]) start++
+          while (end > start && end - delta > start && initial[end - 1] === endings[end - 1 - delta]) end--
+          // Even an empty change marks which return to the original is undone.
+          undo.push(replace(start, end - start - delta, initial.slice(start, end)))
+        } else if (!restored && delta) {
           // Stop at the post-edit caret. A matching LF before it may belong
           // to the preceding line, even when the entire suffix looks identical.
           let line = endings.length
           for (let i = previous.length - 1, j = value.length - 1; i >= 0 && j >= caret && previous[i] === value[j]; i--, j--) {
             if (previous[i] === "\n") line--
           }
-          if (delta < 0) endings.splice(line + delta, -delta)
-          else endings = endings.slice(0, line).concat(Array(delta).fill(first), endings.slice(line))
+          undo.push(delta < 0 ? replace(line + delta, -delta, []) : replace(line, 0, Array(delta).fill(first)))
         }
+        prior = !inputType && delta ? previous : undefined
         let index = 0
         raw = value.replace(/\n/g, (_, offset) => {
           const ending = endings[index++]
@@ -366,7 +402,7 @@ export function mount(root, branchExport) {
         issue("This file isn’t valid UTF-8. Select a UTF-8 text file.")
       }
     }
-    editor.oninput = () => {
+    editor.oninput = event => {
       archive?.reset()
       pinPreview()
       preview = null
@@ -392,7 +428,7 @@ export function mount(root, branchExport) {
         if (row) setFileEdited(row, !reverted)
       }
       const files = copies.get(branch)
-      const next = version.edit(editor.value, editor.selectionEnd)
+      const next = version.edit(editor.value, editor.selectionEnd, event.inputType)
       edits.add(next)
       storage.replace(branch, files.get(current), next)
       files.set(current, next)

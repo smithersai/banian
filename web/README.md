@@ -259,6 +259,13 @@ or LF for a single line with no ending. To check, fork a file containing
 `Nte\r\nKeep\r\n` (11 bytes), insert `o` after `N`, and download to a separate
 folder. Expect `Note\r\nKeep\r\n` (12 bytes) and the original 11 bytes on disk.
 
+For a partial undo check, open a UTF-8 file with a byte order mark and
+`Code\r\nOne\nTwo\rThree`. Insert `!` after `Code`, remove the whole `One` line
+including its line break, then undo just the deletion. Both the file and the
+extracted ZIP entry should be 23 bytes with the original LF after `One`.
+The browser handles undo while editing. Switching files or closing the tab
+does not save an undo history.
+
 ### Keep a local branch as a project
 
 Open **Choose a folder**. On the branch you want to keep, choose **Download branch ZIP**.
