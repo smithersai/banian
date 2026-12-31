@@ -12,7 +12,7 @@ The app links the Zig core and includes a local CLI. There is no server to start
 
 In the built app, open the checked-out branch and choose **Changes → Local review**. This separate Mac window uses the bundled review interface, WebKit, system Git and `/usr/bin/python3` from the Xcode command line tools. It works offline without an account, browser, web server or Docker. The built-in checks and Git operations run on this Mac. A custom check configured at launch runs your own code with your permissions.
 
-On first open, the review starts from the Git parent and imports saved private edits for that branch. Save later drafts in the review window. Its history lives under `GROVE_HOME/reviews` separately from the Changes editor. To return, reopen Local review with the same home, checkout and branch. If the branch or original edits change, keep your text and compare the two versions before continuing.
+On first open, the review starts from the Git parent and imports saved private edits for that branch. Save later drafts in the review window. Its history lives under `GROVE_HOME/reviews` separately from the Changes editor. To return, reopen Local review with the same home, checkout and branch. If the branch or original edits change, reopen Local review and compare the versions. **History → Start new review** imports the current changes and preserves the earlier history.
 
 Save an issue title, review the diff, approve it and run a check. **Commit to new branch** creates a local Git branch from the reviewed parent. Your checked-out branch, index and working files stay in place. Nothing is pushed. Save any pending text before closing the window.
 

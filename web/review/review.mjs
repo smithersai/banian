@@ -171,7 +171,7 @@
       const heading = node("div", undefined, "row")
       heading.append(node("h3", version.issue || "Untitled draft"),
         node("span", current ? "Current version" : "Previous version", current ? "good" : ""))
-      const info = [["Revision", version.revision], ["Tree", version.tree],
+      const info = [["Git parent", version.base], ["Revision", version.revision], ["Tree", version.tree],
         ["Approval", version.approved ? "Approved for this version" : "Needs review"]]
       if (version.kept) info.push(["Branch", version.kept.branch], ["Commit", version.kept.commit])
       item.append(heading, describe(node("dl"), info), node("p", version.changed.join("\n") || "No changed files"))
@@ -183,7 +183,17 @@
         result(details, version.check)
         item.append(details)
       } else item.append(node("p", "No check result"))
-      if (!current) {
+      if (!current && version.base !== state.base) {
+        const compare = node("button", "View earlier diff")
+        compare.onclick = () => operation("compare", { target: version.revision }, data => {
+          if (data.tree !== version.tree || data.revision !== version.revision) throw new Error()
+          const diff = node("pre", data.diff || "No changes against the earlier parent.")
+          diff.tabIndex = 0
+          compare.replaceWith(diff)
+          diff.focus()
+        })
+        item.append(node("p", "This version belongs to a different parent."), compare)
+      } else if (!current) {
         const restore = node("button", "Restore version")
         restore.onclick = () => restoreVersion(version)
         item.append(restore)
@@ -200,12 +210,14 @@
     const external = changed && state && action === "state"
     if (!state || !dirtyIssue() || action === "issue") $("issue").value = next.issue
     if (!state && next.check) $("command").value = next.check.command
-    if (action === "restore" || external && !dirtyFile()) setFile(null)
+    if (action === "start" || action === "restore" || external && !dirtyFile()) setFile(null)
     else if (external && file) file.conflict = true
     if (changed || state.diff !== next.diff) renderDiff(next.diff)
     state = next
     $("app").hidden = false
     $("branch").textContent = state.branch
+    $("startHint").textContent = "Keep this version in History and start from " + state.branch + " at " +
+      short(state.head) + (bridge ? " with the current private Mac edits." : ".")
     $("treeLabel").textContent = "Tree " + short(state.tree)
     describe($("ids"), [["Client", client === "mac" ? "Mac" : "Web"], ["Branch", state.branch],
       ["Git parent", state.base], ["Tree", state.tree], ["Revision", state.revision]])
@@ -237,7 +249,7 @@
     const stale = state.stale
     const locked = busy || stale
     const issue = $("issue").value.trim()
-    const unfinished = stale ? "Source changed. Reconcile the branch or Mac edits and reload." :
+    const unfinished = stale ? "Source changed. Compare your draft, then start a new review in History." :
       dirty ? "Save or discard your file edits in Files." : dirtyIssue() ? "Save the issue title in Review." : ""
     const reason = unfinished || (state.kept ? "This version already has a local commit." :
       !state.changed.length ? "Save a change to a tracked file first." : !state.issue ? "Save the issue title first." : "")
@@ -265,6 +277,7 @@
     $("customCheck").disabled = $("defaultCheck").disabled = $("command").readOnly
     $("nextCommit").disabled = Boolean(blocked) || busy
     $("keep").disabled = busy || Boolean(blocked) || !$("destination").value.trim() || !$("message").value.trim()
+    $("start").disabled = busy || unsaved || Boolean(running)
     for (const button of $("versions").querySelectorAll("button")) button.disabled = locked || unsaved
     for (const button of $("paths").querySelectorAll("button")) button.disabled = busy
     const saved = file?.pinned
@@ -292,7 +305,7 @@
     update()
     try {
       const data = await request(action, fields)
-      if (action !== "read") apply(data, action)
+      if (action !== "read" && action !== "compare") apply(data, action)
       await done?.(data)
     } catch (error) {
       if (action === "edit" && error instanceof ReviewError && /file changed/i.test(error.message)) file.conflict = true
@@ -406,6 +419,10 @@
   })
 
   $("reload").onclick = () => operation("state", {}, () => status("activity", "Reloaded the saved workspace."))
+  $("start").onclick = () => operation("start", { source: state.source }, () => {
+    show("files")
+    status("activity", "Started a new review. Approval and checks stayed with the previous version.")
+  })
   $("discard").onclick = () => openFile(file.path, true)
   $("search").oninput = () => { paths(); update() }
   $("wrap").onchange = () => $("diff").classList.toggle("nowrap", !$("wrap").checked)

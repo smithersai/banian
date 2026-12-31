@@ -14,7 +14,7 @@ Neither path needs a login, Docker, a hosted service or a network connection. Ea
 3. In **Checks**, run a check. The default `git diff --check` checks whitespace only. To check one exact line, use a command such as `grep -Fxq 'Retries: 3' api/README.md`. Choose an appropriate project test for functional coverage.
 4. In **Commit**, enter a new branch and message. Compare the receipt with `git rev-parse new-branch^{tree}`. This creates one ordinary local commit with the reviewed parent. The checkout, staged files, other branches and Mac private changes stay in place. No push, merge or automatic sharing occurs.
 
-Edits and restores create new revisions and clear approval and results. A failed or superseded check cannot authorize a commit. Use **History** to restore a prior version, then review and check it again. If the source branch or Mac edits move, the original review is retained. Compare the changes before continuing. To start independently, choose a fresh private home or a new source branch.
+Edits and restores create new revisions and clear approval and results. A failed or superseded check cannot authorize a commit. Use **History** to restore a prior version, then review and check it again. If the source branch or Mac edits move, the original review is retained. Reopen Local review on the current branch, compare the changes, then choose **History → Start new review**. This also starts your next task after a commit. Older versions with different parents remain available as read-only diffs. The Mac imports the current saved private changes each time you start a new review.
 
 ## Project tests
 

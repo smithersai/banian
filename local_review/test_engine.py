@@ -152,6 +152,23 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(self.git("branch", "--list", "after"), b"")
         self.assertEqual(self.do("read", a, path=FILE)["text"], "Retries: 3\n")
 
+    def test_moved_branch_requires_explicit_restart_and_keeps_old_diff_read_only(self):
+        a = self.do("approve", self.draft())
+        checked = self.do("check", a, command=CHECK)
+        self.git("commit", "--only", "--allow-empty", "-qm", "New parent")
+        stale = self.do()
+        self.assertTrue(stale["stale"])
+        self.do("start", stale, source=checked["source"], reject=True)
+        fresh = self.do("start", stale, source=stale["source"])
+        self.assertEqual(fresh["base"], self.git("rev-parse", "HEAD").decode().strip())
+        self.assertFalse(fresh["stale"] or fresh["approved"] or fresh["check"] or fresh["changed"])
+        self.assertEqual(fresh["history"][0]["base"], a["base"])
+        self.do("restore", fresh, target=a["revision"], reject=True)
+        earlier = self.do("compare", fresh, target=a["revision"])
+        self.assertEqual(earlier["diff"], a["diff"])
+        self.assertEqual(self.do(), fresh)
+        self.keep(checked, reject=True)
+
     def test_custom_check_uses_all_raw_tree_entries_including_export_ignored(self):
         (self.repo / ".git/info").mkdir(exist_ok=True)
         (self.repo / ".git/info/attributes").write_text("NOTICE export-ignore\n")
@@ -223,6 +240,10 @@ class ReviewTest(unittest.TestCase):
             snapshot[0]["body"] = "Newer draft"
             self.assertTrue(self.do()["stale"])
             self.do("approve", state, reject=True)
+            moved = self.do()
+            fresh = self.do("start", moved, source=moved["source"])
+            self.assertEqual(self.do("read", fresh, path=FILE)["text"], "Newer draft")
+            self.assertEqual(fresh["history"][0]["tree"], state["tree"])
 
 
 if __name__ == "__main__":

@@ -288,6 +288,12 @@ for (const width of [1280, 390]) {
         expect(recovered).toMatchObject({ tree: lab.treeB, check: null, approved: false })
         await ui.open(api, B[api])
         await ui.open(guide, B[guide])
+        await ui.tab("History")
+        const freshReview = await ui.act("start", ui.button("Start new review"))
+        expect(freshReview).toMatchObject({ changed: [], issue: "", approved: false, check: null })
+        expect(freshReview.history[0].tree).toBe(lab.treeB)
+        expect(freshReview.history[1].kept).toEqual(result.kept)
+        await ui.open(api, working)
         lab.verifyCommit(result.kept)
       })
     } finally {

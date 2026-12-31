@@ -179,38 +179,47 @@ class Review:
     def new(self, edits, issue):
         changed = sorted(p for p, oid in edits.items() if oid != self.files[p][2])
         tree = self.build_tree(edits)
-        version = dict(revision=secrets.token_hex(16), tree=tree, issue=issue, edits=edits,
+        version = dict(revision=secrets.token_hex(16), base=self.base, tree=tree, issue=issue, edits=edits,
                        changed=changed, approved=False, check=None, kept=None)
         self.data["versions"].insert(0, version)
         self.v = version
+
+    def select_parent(self, base):
+        self.base = base
+        self.files = self.entries(base)
+        self.paths = [p for p, item in self.files.items() if item[0] in ("100644", "100755")]
+
+    def start(self):
+        self.select_parent(self.head)
+        edits = {}
+        for change in self.changes:
+            name = change["path"]
+            require(change["base"] == self.base and name in self.paths
+                    and change["original"].encode() == self.raw(self.files[name][2]), MOVED)
+            body = change["body"].encode()
+            decode(body)
+            edits[name] = self.git("hash-object", "-w", "--stdin", data=body).decode().strip()
+        self.data.update(base=self.head, source=self.source)
+        self.new(edits, "")
+        self.stale = False
 
     @contextmanager
     def locked(self):
         with (self.root / "lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            changes = self.native()
-            overlay = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()
-            initial = not self.path.exists()
-            self.data = (dict(base=self.head, overlay=overlay, versions=[]) if initial
-                         else json.loads(self.path.read_bytes()))
-            self.base = self.data["base"]
-            self.files = self.entries(self.base)
-            self.paths = [p for p, item in self.files.items() if item[0] in ("100644", "100755")]
-            if initial:
-                edits = {}
-                for change in changes:
-                    name = change["path"]
-                    require(change["base"] == self.base and name in self.paths
-                            and change["original"].encode() == self.raw(self.files[name][2]), MOVED)
-                    body = change["body"].encode()
-                    decode(body)
-                    edits[name] = self.git("hash-object", "-w", "--stdin", data=body).decode().strip()
-                self.new(edits, "")
+            self.changes = self.native()
+            self.source = hashlib.sha256(json.dumps([self.head, self.changes], sort_keys=True).encode()).hexdigest()
+            require(self.git("rev-parse", "HEAD").decode().strip() == self.head and
+                    self.git("symbolic-ref", "HEAD").decode().strip() == self.ref, MOVED)
+            if self.path.exists():
+                self.data = json.loads(self.path.read_bytes())
+                self.select_parent(self.data["base"])
+                self.v = self.data["versions"][0]
+                self.stale = self.source != self.data["source"]
+            else:
+                self.data = dict(versions=[])
+                self.start()
                 self.save()
-            self.v = self.data["versions"][0]
-            self.stale = (self.git("rev-parse", "HEAD").decode().strip() != self.base or
-                          self.git("symbolic-ref", "HEAD").decode().strip() != self.ref or
-                          overlay != self.data["overlay"])
             if self.v.get("intent"):
                 intent = self.v.pop("intent")
                 status, oid = self.git("rev-parse", "--verify", "refs/heads/" + intent["branch"], status=True)
@@ -226,13 +235,16 @@ class Review:
             os.fsync(stream.fileno())
         os.replace(stream.name, self.path)
 
+    def diff(self, version):
+        return self.git("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text",
+                        "--no-renames", "--full-index", version["base"], version["tree"]).decode()
+
     def view(self):
         def public(v):
-            return {k: v[k] for k in ("revision", "tree", "changed", "issue", "approved", "check", "kept")}
-        diff = self.git("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text",
-                        "--no-renames", "--full-index", self.base, self.v["tree"]).decode()
-        return dict(public(self.v), branch=self.branch, base=self.base, stale=self.stale, paths=self.paths,
-                    diff=diff, customCheck=self.custom, history=[public(v) for v in self.data["versions"][1:]])
+            return {k: v[k] for k in ("revision", "base", "tree", "changed", "issue", "approved", "check", "kept")}
+        return dict(public(self.v), branch=self.branch, source=self.source, head=self.head, stale=self.stale,
+                    paths=self.paths, diff=self.diff(self.v), customCheck=self.custom,
+                    history=[public(v) for v in self.data["versions"][1:]])
 
     def commit(self, req):
         v = self.v
@@ -290,11 +302,16 @@ class Review:
                 title = field(req, "issue").strip()
                 require(title, "Give this change a title.")
                 self.new(v["edits"], title)
-            elif action == "restore":
-                require(not self.stale, MOVED)
+            elif action == "start":
+                require(field(req, "source") == self.source, MOVED)
+                self.start()
+            elif action in ("restore", "compare"):
                 target = field(req, "target")
                 prior = next((x for x in self.data["versions"][1:] if x["revision"] == target), None)
                 require(prior, "Choose a previous revision.")
+                if action == "compare":
+                    return dict(revision=target, tree=prior["tree"], diff=self.diff(prior))
+                require(not self.stale and prior["base"] == self.base, MOVED)
                 self.new(prior["edits"], prior["issue"])
             else:
                 require(not self.stale, MOVED)
