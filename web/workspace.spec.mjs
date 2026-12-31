@@ -112,6 +112,7 @@ test("keyboard focus stays in view from branch creation through download and bac
 test("keyboard activation skips the remaining files and Escape returns to the selected path", async ({ page, context }, info) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await page.goto("/app/")
+  await checkWelcome(page)
   await context.setOffline(true)
   await choose(page, info, { "README.md": "start", "one.txt": "one", "two.txt": "two", "three.txt": "three" })
   const editor = page.getByLabel("File content")
