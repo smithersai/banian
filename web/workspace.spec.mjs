@@ -148,16 +148,19 @@ test("short screens show a full file row on return from the editor", async ({ pa
   await page.goto("/app/")
   await choose(page, info, { "README.md": "start", "one.txt": "one", "two.txt": "two", "three.txt": "three" })
   const editor = page.getByLabel("File content")
-  const row = page.getByRole("button", { name: "two.txt" })
+  const files = page.locator(".paths button")
   for (const [width, height] of [[568, 320], [640, 360], [320, 568]]) {
     await page.setViewportSize({ width, height })
-    await page.getByLabel("Find a file").focus()
-    await row.press("Enter")
-    await expect(editor).toBeFocused()
-    await expect(editor).toBeInViewport({ ratio: 1 })
-    await page.keyboard.press("Escape")
-    await expect(row).toBeFocused()
-    await expect(row).toBeInViewport({ ratio: 1 })
+    // Directory enumeration order differs across platforms. Exercise both scroll limits.
+    for (const row of [files.first(), files.nth(1), files.last()]) {
+      await page.getByLabel("Find a file").focus()
+      await row.press("Enter")
+      await expect(editor).toBeFocused()
+      await expect(editor).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press("Escape")
+      await expect(row).toBeFocused()
+      await expect(row).toBeInViewport({ ratio: 1 })
+    }
   }
 })
 
