@@ -1,5 +1,6 @@
-import { copyFileSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, posix } from "node:path"
+import { replaceOutput } from "./output.mjs"
 import { asset, deviceHead, previewHead, fontFamilies, slugify, layers, Markdown, MarkdownParser, renderView, sheet, typography } from "./theme/shell.mjs"
 import { branchArrow } from "./controls.mjs"
 import { diagrams } from "./diagrams.mjs"
@@ -142,10 +143,7 @@ export async function build() {
   return pages
 }
 
-if (import.meta.main) {
-  const pages = await build()
-  const out = join(here, "dist")
-  rmSync(out, { recursive: true, force: true })
+function writeSite(out, pages) {
   for (const [path, html] of pages) {
     const file = join(out, path, "index.html")
     mkdirSync(dirname(file), { recursive: true })
@@ -204,4 +202,16 @@ ${urls.join("\n")}
   const icon = tree.replace('class="product-symbol" aria-hidden="true"', 'color="#fff9df"')
     .replace('viewBox="0 0 40 40"', 'viewBox="-5 -5 50 50"')
   writeFileSync(join(out, "favicon.svg"), icon.replace(/<path/, '<rect x="-5" y="-5" width="50" height="50" rx="12" fill="#083f37"/><path'))
+}
+
+if (import.meta.main) {
+  const pages = await build()
+  try {
+    replaceOutput(join(here, "dist"), out => writeSite(out, pages))
+  } catch (error) {
+    if (error.code === "ERR_MODULE_NOT_FOUND") {
+      console.error("Missing build dependency. Run npm ci --ignore-scripts (add --omit=dev for preview only), then retry.")
+    }
+    throw error
+  }
 }

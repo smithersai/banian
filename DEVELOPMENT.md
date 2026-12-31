@@ -17,6 +17,10 @@ Open the printed **Workspace** link. Click **Choose a folder** and select [examp
 
 The preview rebuilds the site, serves only `web/dist` on an available loopback port and prints gallery and home links too. Local editing works offline without a Banian account. Stop with Ctrl-C and rerun after changes. For a build without a server, run `npm run build`. Hosted pairing requires the Worker.
 
+Run `npm run check:preview` for a quick offline check with the same dependencies. It rebuilds the site, checks the local server and exercises failed builds and recovery in temporary folders. Expect zero failures. No browser installation is required.
+
+If a rebuild fails while generating pages or copying assets, the previous build stays in `web/dist`. An open preview can still show that older version. Save edits before reloading. If a dependency is missing after pulling changes, repeat the install above or the full install below, then rerun the check. For a disk space error, allow room for both the current site and its replacement.
+
 ### Run the full suite
 
 The [Banian workflow](.github/workflows/grove.yml) queues web and Mac checks independently. Before release, verify both jobs passed on the same candidate commit. If a newer push superseded a pending job, check that the new commit contains the change and verify both jobs there.
