@@ -73,7 +73,7 @@ If you supplied a Hub checkout to `./prepare-core.sh`, replace `target/hub` with
 
 Use ⌘O for another repository, ⌘F to filter a directory, ⌘R to refresh Git, Tab and Shift-Tab for focus, Escape to close a dialog and ⌘Return to submit a discussion. The README preview renders a subset of Markdown for up to 125 lines. Open the file for its source. Source and diff rows are virtualized. Large or binary files may have no text preview.
 
-**Connect agent** opens a local, code-matched invitation. Give the generated command only to the intended agent. Verify its name and matching code before approval. The workspace shares navigation, drafts, private edits, discussions and runs with authorized clients. The Mac folder picker, clipboard and approval decisions stay with the human. **Disconnect** revokes the agent.
+**Connect agent** opens the panel. Choose **Create invitation** to start pairing. Escape closes the panel and leaves the invitation active. Use **Cancel invitation** to end a pending request or **Disconnect** to revoke an approved client. The Mac folder picker, clipboard and approval decisions stay with the human. See [what approval shares](PAIRING.md).
 
 ### What a run checked
 

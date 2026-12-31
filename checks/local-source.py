@@ -256,6 +256,34 @@ class MacAgent(MacProject):
         self.assertEqual(state["agents"], [])
         self.assertEqual(state["dialog"], "")
 
+    def test_cancel_and_disconnect_leave_other_client_connected(self):
+        def approve(name):
+            self.api("dialog", dialog="connect")
+            code = self.api("pair")["pairing"]["code"]
+            pending = self.api("connect", name=name, code=code)
+            self.api("approve", code=code)
+            return self.agent(pending["token"])
+
+        with approve("Moss") as moss:
+            self.api("dialog", dialog="connect")
+            code = self.api("pair")["pairing"]["code"]
+            self.api("connect", name="Fern", code=code)
+            self.assertEqual(self.api("state")["pairing"]["name"], "Fern")
+            replacement = self.api("pair")
+            self.assertFalse(replacement["pairing"]["name"])
+            self.assertEqual([a["name"] for a in replacement["agents"]], ["Moss"])
+            self.api("cancel_pair", expected_version=replacement["version"])
+            self.assertEqual([a["name"] for a in moss("state")["agents"]], ["Moss"])
+
+            with approve("Fern") as fern:
+                fern("state")
+                panel = self.api("dialog", dialog="connect")
+                clients = {a["name"]: a["id"] for a in panel["agents"]}
+                self.assertEqual(set(clients), {"Moss", "Fern"})
+                self.api("revoke", id=clients["Fern"], expected_version=panel["version"])
+                fern("state", denied=True)
+                self.assertEqual([a["name"] for a in moss("state")["agents"]], ["Moss"])
+
     def test_approve_edit_disconnect_and_return(self):
         refs = self.git("show-ref", "--heads")
         self.api("branch", branch="canopy")
