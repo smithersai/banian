@@ -35,7 +35,8 @@
 /* Let long names expand the workspace instead of clipping the download control. */
 .source-pane { min-height: 60svh }
 #workspace .tree-pane input { flex: none; width: 100% }
-#workspace .paths { overflow-y: auto }
+/* Leave room for fractional viewport heights when browsers round the final scroll offset. */
+#workspace .paths { overflow-y: auto; padding-block: 1px; scroll-padding-block: 1px }
 .file-heading {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--grove-gap);
   overflow-wrap: anywhere; font: 520 14px/1.5 var(--mono)
