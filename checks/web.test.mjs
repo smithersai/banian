@@ -27,6 +27,8 @@ function verifyWrapper(script) {
       '--test-coverage-include="$site/oauth.mjs" --test-coverage-include="$site/storage.mjs" ' +
       '--test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 "$site"/*.test.mjs',
     'python3 -I "$site/compare.test.py"',
+    'python3 -I -B local_review/test_engine.py',
+    'python3 -I -B local_review/test_server.py',
     'node --test --test-concurrency=1 "$site"/*.browser.mjs',
     'GROVE_LIVE=0 node_modules/.bin/playwright test --config "$site/playwright.config.mjs"'
   ], "review the Banian check script before counting the suites it launches")
@@ -39,6 +41,7 @@ test("the web gate runs every suite and retains full coverage thresholds", () =>
     script.replace("set -e", "set +e"),
     script.replace("*.test.mjs", "agent.test.mjs"),
     script.replace('--test-coverage-include="$site/storage.mjs"', ""),
+    script.replace("local_review/test_engine.py", "local_review/test_server.py"),
     script.replace("branches=100", "branches=99"),
     script.replace("playwright test", "playwright test --list"),
     script.replace("node --test", "exit 0\nnode --test")
