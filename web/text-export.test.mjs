@@ -68,3 +68,68 @@ test("whole-line insert, typing and deletion preserve every adjacent separator c
     }
   }
 })
+
+test("partial undo and redo restore the edited draft across all separator styles", async () => {
+  const separators = ["\n", "\r\n", "\r"]
+  for (const bom of ["", "\uFEFF"]) {
+    for (const a of separators) for (const b of separators) for (const c of separators) {
+      const original = bom + "Code" + a + "One" + b + "Two" + c + "Three"
+      const draft = original.replace("Code", "Code!")
+      const shorter = draft.replace("One" + b, "")
+      const file = textVersion(Buffer.from(original))
+      const before = "Code!\nOne\nTwo\nThree"
+      const after = "Code!\nTwo\nThree"
+      await checkBytes(file.edit(before, 5, "insertText"), draft)
+      await checkBytes(file.edit(after, 6, "deleteContentBackward"), shorter)
+      await checkBytes(file.edit(before, 10, "historyUndo"), draft)
+      await checkBytes(file.edit(after, 6, "historyRedo"), shorter)
+      await checkBytes(file.edit(before, 10, "historyUndo"), draft)
+      await checkBytes(file.edit(file.text, 4, "historyUndo"), original)
+      await checkBytes(file.edit(before, 5, "historyRedo"), draft)
+      await checkBytes(file.edit(after, 6, "historyRedo"), shorter)
+    }
+  }
+})
+
+test("a fresh insertion at a deleted line uses the default ending, unlike undo", async () => {
+  const before = "Code!\nOne\nTwo\nThree"
+  const after = "Code!\nTwo\nThree"
+  for (const type of [undefined, "insertFromPaste"]) {
+    const file = textVersion(Buffer.from("Code\r\nOne\nTwo\rThree"))
+    file.edit(before, 5)
+    file.edit(after, 6)
+    const ending = type ? "\r\n" : "\n"
+    await checkBytes(file.edit(before, 10, type), "Code!\r\nOne" + ending + "Two\rThree")
+  }
+})
+
+test("one history event can undo several line deletions, then diverge after redo", async () => {
+  const file = textVersion(Buffer.from("A\r\nB\nC\rD"))
+  file.edit("A!\nB\nC\nD", 2, "insertText")
+  file.edit("A!\nC\nD", 3, "deleteContentForward")
+  file.edit("A!\nD", 3, "deleteContentForward")
+  await checkBytes(file.edit("A!\nB\nC\nD", 7, "historyUndo"), "A!\r\nB\nC\rD")
+  await checkBytes(file.edit("A!\nD", 3, "historyRedo"), "A!\r\nD")
+  await checkBytes(file.edit("A!\nC\nD", 5, "historyUndo"), "A!\r\nC\rD")
+  await checkBytes(file.edit("A!\nnew\nC\nD", 7, "insertFromPaste"), "A!\r\nnew\r\nC\rD")
+  await checkBytes(file.edit("A!\nC\nD", 3, "historyUndo"), "A!\r\nC\rD")
+  await checkBytes(file.edit("A!\nnew\nC\nD", 7, "historyRedo"), "A!\r\nnew\r\nC\rD")
+})
+
+test("undoing a manual return to the original restores the prior separator choices", async () => {
+  const original = "A\r\nB\nC\rD"
+  const file = textVersion(Buffer.from(original))
+  const draft = "A!\nB\nC\nD"
+  file.edit(draft, 2, "insertText")
+  file.edit("A!\nC\nD", 3, "deleteContentForward")
+  await checkBytes(file.edit(draft, 5, "insertFromPaste"), "A!\r\nB\r\nC\rD")
+  await checkBytes(file.edit(file.text, 1, "deleteContentBackward"), original)
+  // A second manual revert preserves the original endings. Undo it first.
+  const another = "A!\r\nB\nC\rD"
+  await checkBytes(file.edit(draft, 2, "insertText"), another)
+  await checkBytes(file.edit(file.text, 1, "deleteContentBackward"), original)
+  await checkBytes(file.edit(draft, 2, "historyUndo"), another)
+  await checkBytes(file.edit(file.text, 1, "historyUndo"), original)
+  await checkBytes(file.edit(draft, 2, "historyUndo"), "A!\r\nB\r\nC\rD")
+  await checkBytes(file.edit(file.text, 1, "historyRedo"), original)
+})
