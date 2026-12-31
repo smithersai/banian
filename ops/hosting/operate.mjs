@@ -35,15 +35,27 @@ async function run() {
   const log = new hub.GitPushLog(storage, hub.gitProjectKey(project))
   const access = async frozen => {
     const token = await privateFile(config.installationTokenFile)
-    await checkGitHub(config, token, frozen)
-    return "x-access-token:" + token
+    const until = await checkGitHub(config, token, frozen, {
+      receipt: JSON.parse(await readFile(config.auditFile, "utf8")),
+      publicKey: await readFile(config.operatorPublicKeyFile),
+    })
+    return { auth: "x-access-token:" + token, until }
   }
   const inspect = () => hub.withGitSnapshot(log, async (_, state) => ({
     sequence: state.seq, heads: Object.fromEntries(state.refs),
   }))
   const sync = async () => {
-    const auth = await access(false)
-    return hub.withGitSnapshot(log, (dir, state) => mirror(dir, state, gitRemote(downstream, auth)))
+    const { auth, until } = await access(false)
+    const remote = gitRemote(downstream, auth)
+    const result = await hub.withGitSnapshot(log, (dir, state) => mirror(dir, state, {
+      read: remote.read,
+      push: async (...args) => {
+        if (Date.now() >= until) throw Error("audit expired")
+        return remote.push(...args)
+      },
+    }))
+    if (Date.now() >= until) throw Error("audit expired")
+    return { ...result, until }
   }
   if (command === "inspect") return inspect()
   if (command === "sync") return sync()
@@ -103,7 +115,7 @@ async function run() {
   let writableUntil = 0
   const reconcile = async () => {
     const result = await sync()
-    writableUntil = Date.now() + 90000
+    writableUntil = Math.min(result.until, Date.now() + 90000)
     return result
   }
   if (command === "serve") await reconcile()

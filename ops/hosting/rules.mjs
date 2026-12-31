@@ -1,4 +1,5 @@
 // Generate rules for operator review. This module never changes repository settings.
+import { createPublicKey, verify } from "node:crypto"
 import { project } from "./git.mjs"
 
 export function plan(app) {
@@ -30,7 +31,37 @@ export function requireRule(actual, expected) {
   }
 }
 
-export async function checkGitHub(config, token, frozen, request = fetch) {
+// Both sides independently fetch the same rules. Bind the operator's full
+// bypass check to the rule versions the restricted mirror sees on each pass.
+export async function policyStamp(config, frozen, inspect, restricted, issued) {
+  const rules = plan(config.app)
+  const ids = new Set()
+  const versions = []
+  for (const [key, expected] of Object.entries(rules)) {
+    const id = config.rules?.[key]
+    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id)) throw Error("invalid ruleset ID for " + key)
+    ids.add(id)
+    const row = await inspect(id)
+    if (row.id !== id || typeof row.updated_at !== "string" || !Number.isFinite(Date.parse(row.updated_at))) {
+      throw Error("missing policy version")
+    }
+    if (restricted && "bypass_actors" in row) throw Error("mirror may have policy write authority")
+    const disabled = key === "freeze" && !frozen
+    if (disabled && row.enforcement !== "disabled") throw Error("import freeze must be explicitly disabled")
+    requireRule({ ...row, ...(disabled ? { enforcement: "active" } : {}),
+      ...(restricted ? { bypass_actors: expected.bypass_actors } : {}) }, expected)
+    versions.push([key, id, row.updated_at])
+  }
+  return JSON.stringify(["banian-policy-v1", project, config.app, frozen, issued, versions])
+}
+
+export async function checkGitHub(config, token, frozen, proof, request = fetch) {
+  const { receipt, publicKey } = proof ?? {}
+  const issued = receipt?.issued
+  const fresh = () => Number.isSafeInteger(issued) && issued <= Date.now() && Date.now() - issued < 300000
+  if (!fresh()) throw Error("missing or stale operator audit")
+  const key = createPublicKey(publicKey)
+  if (key.asymmetricKeyType !== "ed25519") throw Error("wrong operator key")
   if (!token) throw Error("a repository-only installation token is required")
   const api = async path => {
     const response = await request("https://api.github.com" + path, {
@@ -44,18 +75,11 @@ export async function checkGitHub(config, token, frozen, request = fetch) {
   if (access.total_count !== 1 || access.repositories?.[0]?.full_name !== project) {
     throw Error("dedicated installation must be scoped to Banian only")
   }
-  const rules = plan(config.app)
-  for (const key of ["history", "tags", "writer", ...(frozen ? ["freeze"] : [])]) {
-    const id = config.rules?.[key]
-    if (!Number.isSafeInteger(id) || id < 1) throw Error("missing ruleset ID for " + key)
-    requireRule(await api("/repos/" + project + "/rulesets/" + id), rules[key])
+  const message = await policyStamp(config, frozen, id => api("/repos/" + project + "/rulesets/" + id), true, issued)
+  if (!fresh() || !verify(null, Buffer.from(message), key, Buffer.from(receipt.signature, "base64"))) {
+    throw Error("unverified operator audit")
   }
-  if (!frozen) {
-    const freeze = config.rules?.freeze
-    if (!Number.isSafeInteger(freeze) || freeze < 1) throw Error("missing import freeze ID")
-    const status = await api("/repos/" + project + "/rulesets/" + freeze)
-    if (status.enforcement !== "disabled") throw Error("import freeze must be explicitly disabled")
-  }
+  return issued + 300000
 }
 
 export async function verifyCI(sha, request = fetch) {

@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto"
+import { audit } from "../ops/hosting/audit.mjs"
 import assert from "node:assert/strict"
 import { join } from "node:path"
 import test from "node:test"
@@ -72,23 +74,50 @@ test("atomic downstream push reconciles lost replies, rejects rewinds and restor
 
 test("the mirror app cannot bypass deletion or non-fast-forward protection", async () => {
   const rules = plan(42)
-  const config = { app: 42, rules: { history: 1, writer: 2, tags: 3, freeze: 4 } }
-  const actual = rule => ({ ...rule, source_type: "Repository", source: project })
-  const rows = [null, actual(rules.history), actual(rules.writer), actual(rules.tags), actual(rules.freeze)]
-  const get = async url => Response.json(url.includes("/installation/") ?
-    { total_count: 1, repositories: [{ full_name: project }] } : rows[Number(url.split("/").pop())])
-  await checkGitHub(config, "fixture", true, get)
-  await assert.rejects(checkGitHub(config, "fixture", false, get), /freeze/)
+  const config = { repository: project, app: 42, rules: { history: 1, writer: 2, tags: 3, freeze: 4 } }
+  const rows = [null, rules.history, rules.writer, rules.tags, rules.freeze].map((rule, id) =>
+    ({ ...structuredClone(rule), id, updated_at: "2026-12-01T12:00:00Z", source_type: "Repository", source: project }))
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519")
+  const issue = async frozen => ({
+    receipt: await audit(config, frozen, privateKey, id => rows[id]),
+    publicKey: publicKey.export({ type: "spki", format: "pem" }),
+  })
+  let elevated = false
+  let count = 1
+  const get = async url => {
+    if (url.includes("/installation/")) return Response.json({ total_count: count, repositories: [{ full_name: project }] })
+    const row = { ...rows[Number(url.split("/").pop())] }
+    if (!elevated) delete row.bypass_actors
+    return Response.json(row)
+  }
+  const check = (frozen, proof) => checkGitHub(config, "fixture", frozen, proof, get)
+  const frozen = await issue(true)
+  await check(true, frozen)
+  await assert.rejects(check(false, frozen), /freeze/)
   rows[4].enforcement = "disabled"
-  await checkGitHub(config, "fixture", false, get)
-  await assert.rejects(checkGitHub(config, "fixture", true, get), /freeze/)
+  const active = await issue(false)
+  await check(false, active)
+  await assert.rejects(check(false, frozen), /unverified/)
+  await assert.rejects(check(true, active), /freeze/)
+  await assert.rejects(check(false), /missing/)
+  await assert.rejects(check(false, { ...active, receipt: { ...active.receipt, issued: Date.now() - 300001 } }), /stale/)
+  await assert.rejects(check(false, { ...active, receipt: { ...active.receipt, signature: "tampered" } }), /unverified/)
+  elevated = true
+  await assert.rejects(check(false, active), /write authority/)
+  elevated = false
+  count = 2
+  await assert.rejects(check(false, active), /scoped/)
+  count = 1
+  rows[1].updated_at = "2026-12-01T12:00:01Z"
+  await assert.rejects(check(false, active), /unverified/)
+  await check(false, await issue(false))
   for (const change of [{ bypass_actors: rules.writer.bypass_actors }, { bypass_actors: undefined },
     { enforcement: "evaluate" }, { rules: [{ type: "deletion" }] }, { source: "team/elsewhere" },
     { conditions: { ref_name: { include: ["~ALL"], exclude: [main] } } }]) {
     assert.throws(() => requireRule({ ...rows[1], ...change }, rules.history))
   }
   rows[2].bypass_actors[0].actor_id = 17
-  await assert.rejects(checkGitHub(config, "fixture", false, get), /mirror only/)
+  await assert.rejects(issue(false), /mirror only/)
 })
 
 test("web and Mac success must both refer to the exact mirrored main", async () => {
