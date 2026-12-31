@@ -21,6 +21,10 @@ The app bar, tour and connection flow retain their own layout and behavior. The 
 
 Opening a project or creating a branch moves focus to **Select branch** so the current branch is announced. Closing the project returns focus to **Choose a folder**. Scroll the workspace below the app bar. Use `--grove-focus-inset` for controls against a scrolling edge, including file rows, the editor and **Download file**.
 
+Press Enter or Space on a file to focus **File content** when it opens. Escape returns to the selected file, or to **Find a file** if the filter hides it. Tab from the editor reaches **Download file**. A pointer selection leaves the editor unfocused so a touch keyboard stays closed.
+
+If reading fails, keyboard focus moves to **Try again** when available. A retry keeps focus there until the file opens. Moving to another control while waiting cancels the focus transfer. File search announces empty or limited results through a separate status region.
+
 To check offline, load `/app/` and disconnect. Choose a disposable folder with one text file and fork a branch. Tab to the editor, then **Download file**. Shift+Tab back to the branch selector. Check that each focused control stays visible below the meter, including when the meter wraps. This requires no login and sends no file data.
 
 Repeat with forced colors enabled. The workspace and gallery introduction use the system canvas in place of artwork. File icons use the system button text color. Turn forced colors off to restore the artwork.

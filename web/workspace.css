@@ -55,7 +55,8 @@
   }
   .worktree-desk { grid-template-columns: minmax(0,1fr) }
   .branch-export > span { text-align: left }
-  .tree-pane { height: 22svh }
+  /* Keep search and a full file row visible on short landscape screens. */
+  .tree-pane { height: max(22svh, calc(2 * var(--grove-hit) + var(--grove-gap))) }
   #workspace .g-secondary { padding: 9px 11px; font-size: 14px }
 }
 #workspace .read-status, #workspace .desk [role=status] { color: #ffebc3; font-size: 15px; text-wrap: pretty }

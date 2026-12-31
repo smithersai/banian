@@ -109,6 +109,91 @@ test("keyboard focus stays in view from branch creation through download and bac
   }
 })
 
+test("keyboard activation skips the remaining files and Escape returns to the selected path", async ({ page, context }, info) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto("/app/")
+  await context.setOffline(true)
+  await choose(page, info, { "README.md": "start", "one.txt": "one", "two.txt": "two", "three.txt": "three" })
+  const editor = page.getByLabel("File content")
+  const search = page.getByLabel("Find a file")
+  const row = page.getByRole("button", { name: "one.txt" })
+  await expect(editor).toHaveValue("start")
+  await search.fill(".txt")
+  await row.press("Enter")
+  await expect(editor).toHaveValue("one")
+  await expect(editor).toBeFocused()
+  await editor.fill("edited")
+  await page.keyboard.press("Escape")
+  await expect(row).toBeFocused()
+  await expect(row).toBeInViewport()
+  await page.keyboard.press("Space")
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveValue("edited")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: "Download file" })).toBeFocused()
+  await search.fill("absent")
+  await expect(page.getByRole("status").filter({ hasText: "No matching files." })).toBeVisible()
+  await page.keyboard.press("Tab")
+  await expect(editor).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(search).toBeFocused()
+  await search.clear()
+  await row.click()
+  await expect(editor).toHaveValue("edited")
+  await expect(editor).not.toBeFocused()
+})
+
+test("short screens show a full file row on return from the editor", async ({ page }, info) => {
+  await page.goto("/app/")
+  await choose(page, info, { "README.md": "start", "one.txt": "one", "two.txt": "two", "three.txt": "three" })
+  const editor = page.getByLabel("File content")
+  const row = page.getByRole("button", { name: "two.txt" })
+  for (const [width, height] of [[568, 320], [640, 360], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    await page.getByLabel("Find a file").focus()
+    await row.press("Enter")
+    await expect(editor).toBeFocused()
+    await expect(editor).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press("Escape")
+    await expect(row).toBeFocused()
+    await expect(row).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test("a slow file open respects the next focus choice and a keyboard retry opens the editor", async ({ page }, info) => {
+  await page.goto("/app/")
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer
+    let attempts = 0
+    File.prototype.arrayBuffer = function () {
+      if (this.name === "delayed.txt") return new Promise(resolve => { window.finishRead = () => resolve(read.call(this)) })
+      if (this.name === "retry.txt" && ++attempts < 3) return Promise.reject(new DOMException("unreadable", "NotReadableError"))
+      return read.call(this)
+    }
+  })
+  await choose(page, info, { "README.md": "start", "delayed.txt": "late", "retry.txt": "ready" })
+  const editor = page.getByLabel("File content")
+  const search = page.getByLabel("Find a file")
+  await expect(editor).toHaveValue("start")
+  await page.getByRole("button", { name: "delayed.txt" }).press("Enter")
+  await expect(editor).toBeDisabled()
+  await search.focus()
+  await page.evaluate(() => window.finishRead())
+  await expect(editor).toHaveValue("late")
+  await expect(search).toBeFocused()
+  await page.getByRole("button", { name: "retry.txt" }).press("Enter")
+  const retry = page.getByRole("button", { name: "Try again" })
+  await expect(retry).toBeFocused()
+  await expect(retry).toHaveAccessibleDescription(/retry.txt Branch main .*readable/)
+  await page.keyboard.press("Enter")
+  await expect(retry).toBeEnabled()
+  await expect(retry).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(editor).toHaveValue("ready")
+  await expect(editor).toBeFocused()
+  await expect(retry).toBeHidden()
+})
+
 test("forced colors clear the artwork behind controls and keep file icons legible", async ({ page }, info) => {
   await page.emulateMedia({ forcedColors: "active" })
   for (const width of [390, 1280]) {

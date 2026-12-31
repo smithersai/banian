@@ -177,6 +177,10 @@ export function mount(root, branchExport) {
       usage()
     }
     const list = el("div", "", "paths")
+    const rows = el("div")
+    const resultStatus = el("div")
+    resultStatus.setAttribute("role", "status")
+    list.append(rows, resultStatus)
     const search = input("Find a file", { type: "search" })
     const side = el("div", "", "tree-pane")
     side.append(search, list)
@@ -220,8 +224,10 @@ export function mount(root, branchExport) {
       event.returnValue = true
     }
     const readStatus = el("p", "", "read-status")
+    readStatus.id = "file-read-status"
     readStatus.setAttribute("role", "status")
-    const retry = button("Try again", () => readFile(current), "", { mark: "retry" })
+    const retry = button("Try again", event => readFile(current, event), "", { mark: "retry" })
+    retry.setAttribute("aria-describedby", [title.id, branchLabel.id, readStatus.id].join(" "))
     retry.hidden = true
     const fork = el("form")
     const field = input("New branch name", { required: true })
@@ -275,12 +281,25 @@ export function mount(root, branchExport) {
     download.disabled = true
     const downloadBar = el("div", "", "download-bar")
     downloadBar.append(saveStatus, download)
-    async function readFile(path) {
+    function focusPath() {
+      const target = rows.querySelector("[aria-current]") ?? search
+      target.focus()
+    }
+    editor.onkeydown = event => {
+      if (event.key !== "Escape" || event.isComposing) return
+      event.preventDefault()
+      focusPath()
+    }
+    async function readFile(path, event) {
+      // Leave pointer focus alone, especially when opening the mobile keyboard would cover the file.
+      const trigger = event?.detail === 0 ? event.currentTarget : null
+      if (event?.currentTarget === retry && retry.hasAttribute("aria-disabled")) return
       pendingFile?.abort()
       preview = version = null
       const request = pendingFile = new AbortController()
       const index = ++reading
-      retry.hidden = true
+      retry.hidden = event?.currentTarget !== retry
+      if (!retry.hidden) retry.setAttribute("aria-disabled", "true")
       saveStatus.textContent = ""
       readStatus.textContent = ""
       current = path
@@ -293,10 +312,23 @@ export function mount(root, branchExport) {
       editor.disabled = download.disabled = true
       title.textContent = path
       editor.value = ""
+      function finish(retryable = false) {
+        // A slow read must not pull the user back from another control.
+        const stillFocused = trigger && document.activeElement === trigger
+        retry.hidden = !retryable
+        retry.removeAttribute("aria-disabled")
+        if (!stillFocused) return
+        if (retryable) retry.focus()
+        else if (!editor.disabled) {
+          // Native textarea focus can reveal just the caret on a short screen.
+          editor.focus({ preventScroll: true })
+          editor.scrollIntoView({ block: "nearest" })
+        } else if (trigger === retry) focusPath()
+      }
       function issue(message, retryable = false) {
         if (index !== reading) return
         readStatus.textContent = message
-        retry.hidden = !retryable
+        finish(retryable)
       }
       const large = "Preview supports files up to 1 MB. Select a smaller file."
       // Limit imported previews, never a version the user already edited in this tab.
@@ -327,6 +359,7 @@ export function mount(root, branchExport) {
         original = changed.get(path) ?? { text, bytes }
         if (changed.has(path)) saveStatus.textContent = saveHint
         editor.disabled = download.disabled = false
+        finish()
       } catch {
         issue("This file isn’t valid UTF-8. Select a UTF-8 text file.")
       }
@@ -366,18 +399,16 @@ export function mount(root, branchExport) {
     function paths() {
       const query = search.value.toLowerCase()
       let count = 0
-      list.replaceChildren()
+      rows.replaceChildren()
       for (const path of copies.get(branch).keys()) {
         if (!path.toLowerCase().includes(query)) continue
-        if (++count > 250) {
-          list.append(empty("Search to narrow these results."))
-          break
-        }
-        const item = fileRow(path, () => readFile(path), originals.get(branch).has(path))
+        if (++count > 250) break
+        const item = fileRow(path, event => readFile(path, event), originals.get(branch).has(path))
         if (path === current) item.setAttribute("aria-current", "true")
-        list.append(item)
+        rows.append(item)
       }
-      if (!count) list.append(empty("No matching files."))
+      const message = !count ? "No matching files." : count > 250 ? "Search to narrow these results." : ""
+      if (message !== resultStatus.textContent) resultStatus.replaceChildren(message ? empty(message) : "")
     }
     function refresh() {
       archive?.reset()
