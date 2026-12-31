@@ -59,7 +59,9 @@ Run `python3 -I checks/local-source.py -v` from the root after preparing the cor
 
 The test uses Git to look for `Retries: 3` in each captured tree. The first draft passes even after a second draft changes the count back to 2. The second draft fails. A different tree with an unrelated notice edit also passes, so retain the exact tree and parent alongside any result. Moving the branch to a new commit with identical files still invalidates a save against the old parent. The original private edit remains exportable.
 
-This is an independent check of the pinned core. Banian's built-in runner checks an archive of the selected commit and excludes private edits. The test needs no Docker, account, network or existing project and creates no review, check result or commit in your own repository.
+This is an independent check of the pinned core. The Runs tab checks an archive of the selected commit and excludes private edits. The test needs no Docker, account, network or existing project and creates no review, check result or commit in your own repository.
+
+For the [offline review and commit flow](local_review/README.md), use **Local review → Checks**. Both clients bind the approval, check and new Git branch to a private tree over a pinned parent. The ordinary Runs tab cannot approve a draft. The browser test starts and stops the local server twice. The Mac test exercises the bundled resources and CLI in a hidden WebKit window. Run `./review-smoke.sh` from `desktop` after bundling. The Mac CI bundle step also runs this test.
 
 ### Verify Mac agent access
 

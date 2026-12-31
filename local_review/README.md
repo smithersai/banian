@@ -9,7 +9,7 @@ Neither path needs a login, Docker, a hosted service or a network connection. Ea
 
 ## Keep one change
 
-1. In **Files**, open an existing tracked UTF-8 text file up to 1 MiB. The browser starts with its working copy, including any existing edits in that file. Mac imports saved private changes on first use and otherwise starts from the Git parent. Save drafts explicitly before closing. Only saved files are included over that parent.
+1. In **Files**, open an existing tracked UTF-8 text file up to 1 MiB. The browser starts with its working copy. Choose **Include working file** to take all existing edits in that file, or edit the text before saving. Mac imports saved private changes on first use and otherwise starts from the Git parent. Save drafts explicitly before closing. Only saved files are included over that parent.
 2. In **Review**, save an issue title and inspect the entire Git diff. Approve the version you want. Expand the branch heading to see the parent, tree and revision.
 3. In **Checks**, run a check. The default `git diff --check` checks whitespace only. To check one exact line, use a command such as `grep -Fxq 'Retries: 3' api/README.md`. Choose an appropriate project test for functional coverage.
 4. In **Commit**, enter a new branch and message. Compare the receipt with `git rev-parse new-branch^{tree}`. This creates one ordinary local commit with the reviewed parent. The checkout, staged files, other branches and Mac private changes stay in place. No push, merge or automatic sharing occurs.
@@ -24,4 +24,4 @@ The check receives a temporary copy of the exact Git blobs, paths and executable
 
 ## Verify
 
-Run `python3 -I -B local_review/test_engine.py` and `python3 -I -B local_review/test_server.py`. With the web test dependencies installed, run `npx playwright test --config web/playwright.config.mjs review.spec.mjs`. After bundling on Mac, run `desktop/review-smoke.sh`. The fixtures use disposable repositories and independent homes.
+Run `python3 -I -B local_review/test_engine.py` and `python3 -I -B local_review/test_server.py`. With the web test dependencies installed, run `npx playwright test --config web/playwright.config.mjs '/review\.spec\.mjs$'`. After bundling on Mac, run `desktop/review-smoke.sh`. The fixtures use disposable repositories and independent homes.

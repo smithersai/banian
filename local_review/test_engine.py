@@ -1,6 +1,7 @@
 """Exercise the same Git invariants on both entry paths, using only a disposable Git root."""
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -171,6 +172,47 @@ class ReviewTest(unittest.TestCase):
         self.keep(check, command=engine.DEFAULT_CHECK, reject=True)
         self.do("read", a, path="../outside", reject=True)
         self.do("read", a, path=".git/config", reject=True)
+
+    def test_unchanged_working_file_pins_exact_bytes_across_subsequent_edits(self):
+        start = self.do()
+        working = b"\xef\xbb\xbfRetries: 3\r\nkeep\n"
+        self.file.write_bytes(working)
+        current = self.do("read", start, path=FILE)
+        self.assertTrue(current["workingChange"])
+        saved = self.change(start, text="Retries: 3\nkeep\n")
+        self.file.write_bytes(b"newer working copy")
+        read = self.do("read", saved, path=FILE)
+        self.assertEqual(read["text"], "Retries: 3\r\nkeep\n")
+        self.assertTrue(read["pinned"])
+        self.assertFalse(read["workingChange"])
+        same = self.change(saved, text="Retries: 2\n")
+        self.assertEqual(self.do("read", same, path=FILE)["text"], "Retries: 2\r\n")
+        self.assertEqual(self.file.read_bytes(), b"newer working copy")
+
+    def test_mac_selection_must_match_before_any_import_or_mutation(self):
+        script = [sys.executable, "-I", "-B", engine.__file__, "--repo", self.repo, "--client", "mac"]
+        before = self.do()
+        for branch, head in [("other", self.base), ("orchard", "0" * 40)]:
+            output = subprocess.check_output(script + ["--branch", branch, "--head", head],
+                                             input=b'{"action":"state"}', timeout=10)
+            self.assertEqual(json.loads(output), dict(error=engine.MOVED))
+        self.assertEqual(before, self.do())
+
+    def test_both_clients_check_actual_changed_blobs_and_executable_mode(self):
+        code = ("import os, pathlib; assert os.access('NOTICE', os.X_OK); "
+                "assert pathlib.Path('api/README.md').read_bytes() == b'Retries: 3\\n'")
+        command = shlex.join(["python3", "-c", code])
+        with patch.dict(os.environ, BANIAN_REVIEW_CHECK=command):
+            for self.client in ("mac", "web"):
+                a = self.do("approve", self.draft())
+                passed = self.do("check", a, command=command)
+                self.assertEqual(passed["check"]["exit"], 0)
+                b = self.do("approve", self.change(a, text="Retries: 4\n"))
+                failed = self.do("check", b, command=command)
+                self.assertNotEqual(failed["check"]["exit"], 0)
+                self.keep(passed, command=command, reject=True)
+                self.keep(failed, command=command, reject=True)
+                self.assertEqual(self.git("branch", "--list", "kept"), b"")
 
     def test_native_import_and_external_change(self):
         self.client = "mac"

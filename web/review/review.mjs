@@ -252,7 +252,9 @@
     $("issue").readOnly = locked
     $("destination").readOnly = $("message").readOnly = busy
     $("command").readOnly = busy || Boolean(running)
-    $("save").disabled = locked || !dirty || !file?.blob || Boolean(file.conflict)
+    const include = file?.workingChange && !dirty
+    $("save").textContent = include ? "Include working file" : "Save draft"
+    $("save").disabled = locked || !(dirty || include) || !file?.blob || Boolean(file.conflict)
     $("discard").hidden = !dirty && !file?.conflict
     $("discard").disabled = busy
     $("saveIssue").disabled = locked || !issue || state.issue === issue
@@ -265,9 +267,10 @@
     $("keep").disabled = busy || Boolean(blocked) || !$("destination").value.trim() || !$("message").value.trim()
     for (const button of $("versions").querySelectorAll("button")) button.disabled = locked || unsaved
     for (const button of $("paths").querySelectorAll("button")) button.disabled = busy
-    const saved = state.changed.includes(file?.path)
+    const saved = file?.pinned
     status("saveStatus", file?.conflict ? "Source changed · Reopen before saving" : dirty ? "Unsaved in this tab" :
-      saved ? "Private draft" : bridge ? "Git parent" : "Working file", dirty ? "waiting" : "")
+      saved ? "Private draft" : include ? "Working changes · Not yet included" : bridge ? "Git parent" : "Working file",
+      dirty || include ? "waiting" : "")
     const approved = state.approved && !unfinished
     status("approval", approved ? "Approved" : "Needs review", approved ? "good" : "waiting")
     status("reviewHint", reason || (approved ? "Approval recorded for this version." : "Approve the complete diff above."))
@@ -342,6 +345,8 @@
         const saved = await request("read", { path })
         if (saved.text.replace(/\r\n?/g, "\n") !== text) throw new Error()
         file.blob = saved.blob
+        file.pinned = saved.pinned
+        file.workingChange = saved.workingChange
       } catch {
         file.conflict = true
         throw new ReviewError("Draft saved, but the file could not be verified. Keep your text and reopen the file.")

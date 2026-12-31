@@ -95,8 +95,10 @@ class Review:
         home = Path(os.environ.get("GROVE_HOME", Path.home() / ".grove"))
         require(home.is_absolute(), "Use an absolute path for GROVE_HOME.")
         key = hashlib.sha256(os.fsencode(self.repo) + b"\0" + self.ref.encode()).hexdigest()
-        self.root = private_dir(private_dir(private_dir(home) / "reviews") / (client + "-" + key))
-        require(self.repo not in self.root.parents, "Store the review data outside your checkout.")
+        require(self.repo not in (home.resolve(), *home.resolve().parents),
+                "Store the review data outside your checkout.")
+        reviews = private_dir(private_dir(home) / "reviews")
+        self.root = private_dir(reviews / (client + "-" + key))
         self.path = self.root / "review.json"
         objects = self.git("rev-parse", "--path-format=absolute", "--git-path", "objects").decode().rstrip("\n")
         require(os.pathsep not in objects, "Choose a checkout path without a colon.")
@@ -271,10 +273,15 @@ class Review:
                 text = decode(data)
                 digest = hashlib.sha256(data).hexdigest()
                 if action == "read":
-                    return dict(path=path, text=text, blob=digest)
+                    pinned = path in v["edits"]
+                    working = (not pinned and self.client == "web" and
+                               self.git("hash-object", "--stdin", data=data).decode().strip() != self.files[path][2])
+                    return dict(path=path, text=text, blob=digest, pinned=pinned, workingChange=working)
                 require(not self.stale, MOVED)
                 require(field(req, "blob") == digest, "The file changed. Keep your text and reopen the file.")
-                body = encode(data, field(req, "text", MAX_FILE))
+                text_input = field(req, "text", MAX_FILE)
+                # Including an existing working file must preserve its bytes exactly.
+                body = data if text_input == re.sub(r"\r\n?", "\n", text) else encode(data, text_input)
                 decode(body)
                 oid = self.git("hash-object", "-w", "--stdin", data=body).decode().strip()
                 self.new({**v["edits"], path: oid}, v["issue"])
