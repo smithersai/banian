@@ -8,6 +8,16 @@ You can work without an agent. Before [connecting a local agent](PAIRING.md), re
 
 The app links the Zig core and includes a local CLI. There is no server to start. It reads Git commits and stores workspace state under `~/.grove` by default. Use a private absolute directory for `GROVE_HOME` when testing. An error about the data folder means Banian could not verify that it is private and belongs to you.
 
+### Local review
+
+In the built app, open the checked-out branch and choose **Changes → Local review**. This separate Mac window uses the bundled review interface, WebKit, system Git and `/usr/bin/python3` from the Xcode command line tools. It works offline without an account, browser, web server or Docker. The built-in checks and Git operations run on this Mac. A custom check configured at launch runs your own code with your permissions.
+
+On first open, the review starts from the Git parent and imports saved private edits for that branch. Save later drafts in the review window. Its history lives under `GROVE_HOME/reviews` separately from the Changes editor. To return, reopen Local review with the same home, checkout and branch. If the branch or original edits change, reopen Local review and compare the versions. **History → Start new review** imports the current changes and preserves the earlier history.
+
+Save an issue title, review the diff, approve it and run a check. **Commit to new branch** creates a local Git branch from the reviewed parent. Your checked-out branch, index and working files stay in place. Nothing is pushed. Save any pending text before closing the window.
+
+After `./bundle.sh`, run `./review-smoke.sh` in a graphical Mac session to verify the bundled files and native bridge in a disposable checkout and private home.
+
 ## Product reference
 
 Browse the [interactive component library](COMPONENTS.md) with `open -n target/Banian.app --args --components`. All seven sections work offline with in-memory examples. The preview leaves the current project and normal launch unchanged.

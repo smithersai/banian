@@ -20,6 +20,13 @@ mkdir -p "$app/Contents/Helpers" "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -c "$binary" "$app/Contents/MacOS/Banian"
 install -m 755 "${GROVE_CLI:-target/core/bin/grove}" "$app/Contents/Helpers/grove"
 codesign --force --sign - "$app/Contents/Helpers/grove"
+MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}" xcrun swiftc -swift-version 5 \
+    -O review/main.swift -o "$app/Contents/Helpers/BanianReview"
+codesign --force --sign - "$app/Contents/Helpers/BanianReview"
+resources="$app/Contents/Resources"
+mkdir -p "$resources/review" "$resources/local_review"
+install -m 644 ../web/review/{index.html,review.css,review.mjs} "$resources/review/"
+install -m 644 ../local_review/engine.py "$resources/local_review/"
 install -m 644 Info.plist "$app/Contents/Info.plist"
 install -m 644 assets/Newsreader-OFL.txt "$app/Contents/Resources/Newsreader-OFL.txt"
 install -m 644 assets/zgpui-* "$app/Contents/Resources/"
@@ -37,3 +44,7 @@ if [[ -e target/Banian.app ]]; then
 fi
 mv "$app" target/Banian.app
 echo "Built $PWD/target/Banian.app"
+# Verify the finished bundle in the Mac CI session. Local builds may be headless.
+if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    ./review-smoke.sh
+fi

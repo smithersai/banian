@@ -14,6 +14,10 @@ npm run preview
 
 Open the printed **Workspace** link and choose [examples/seed](../examples/seed) for a disposable edit. The static server exercises unpaired onboarding and file editing. Run the [automated checks](#testing) for the local Worker, WebSocket and pairing paths. Use the shipping URL for final web review.
 
+### Offline Git review
+
+Run `npm run review -- --repo /path/to/project --open` from the repository root. This separate local browser workspace uses Git and Python. The hosted folder picker has no access to this helper. See [Local review](../local_review/README.md) for offline setup and checks.
+
 ### Example handoff to native
 
 1. Capture the empty workspace at 1280 × 780 and 390 × 780 logical pixels. Use **Choose a folder** with keyboard and pointer. Expand **Advanced**, check public GitHub import, then collapse it. Capture both states. Check invalid input, recovery and focus. Repeat with an agent connected when relevant.

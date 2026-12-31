@@ -191,7 +191,10 @@ pub fn changes(u: UI) !Div {
     const s = &u.m.state;
     const private = eq(s.diff_source, "private");
     var body = (try u.col()).flex1().minH0().gap3();
-    const top = (try u.bar()).child(try u.strong(if (private) "Private edits" else "Latest commit")).child(try u.note(s.branch)).child(try u.space()).child(try u.button("Back to code", .{ .verb = .tab, .index = 0 }, false));
+    const top = (try u.bar()).child(try u.strong(if (private) "Private edits" else "Latest commit"))
+        .child((try u.note(s.branch)).flex1().truncate())
+        .child(try u.primary("Local review", .local_review))
+        .child(try u.button("Back to code", .{ .verb = .tab, .index = 0 }, false));
     var sheet = (try u.panel()).flex1().minH0().child(top);
     if (s.diff.len == 0) sheet = sheet.child((try u.note("No changes to show for the selected branch.")).p5()) else sheet = sheet.child(try lines(u, false));
     body = body.child(sheet);

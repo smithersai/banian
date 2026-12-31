@@ -38,6 +38,7 @@ pub const Verb = enum {
     submit,
     tab,
     open_issues,
+    local_review,
     entry,
     up,
     root,
@@ -63,6 +64,7 @@ pub const Config = struct {
     components: bool = false,
     trace: bool = false,
     cli: Str = "grove",
+    review_helper: ?Str = null,
     host_test: bool = false,
     capture: bool = false,
     pick: ?Str = null,
@@ -617,6 +619,14 @@ pub const Model = struct {
             self.dirty_body = false;
             return;
         }
+        if (op == .local_review) {
+            if (!eq(s.tab, "changes") or s.dialog.len != 0) return;
+            @import("review.zig").open(app.io, self.cfg.review_helper, self.repo, s.branch, s.head) catch {
+                self.message = "Local review couldn’t open. Use the bundled Banian app and select the checked-out branch.";
+                cx.notify();
+            };
+            return;
+        }
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const tmp = arena.allocator();
@@ -734,7 +744,10 @@ pub fn main(init: std.process.Init) !void {
     cfg.trace = init.environ_map.get("GROVE_TRACE") != null;
     const exe = try std.process.executablePathAlloc(init.io, init.arena.allocator());
     if (std.fs.path.dirname(exe)) |dir| if (std.fs.path.dirname(dir)) |contents| {
-        if (eq(std.fs.path.basename(contents), "Contents")) cfg.cli = try std.fs.path.join(init.arena.allocator(), &.{ contents, "Helpers", "grove" });
+        if (eq(std.fs.path.basename(contents), "Contents")) {
+            cfg.cli = try std.fs.path.join(init.arena.allocator(), &.{ contents, "Helpers", "grove" });
+            cfg.review_helper = try std.fs.path.join(init.arena.allocator(), &.{ contents, "Helpers", "BanianReview" });
+        }
     };
     if (options.capture) if (init.environ_map.get("GROVE_CAPTURE")) |file| return @import("capture.zig").run(init, cfg, file);
     if (options.capture) cfg.host_test = cfg.repo != null and init.environ_map.get("GROVE_HOST_TEST") != null;
@@ -746,6 +759,7 @@ pub fn main(init: std.process.Init) !void {
     if (!launch.launched) return error.ApplicationDidNotLaunch;
 }
 test "launch options never select an implicit project" {
+    _ = @import("review.zig");
     try std.testing.expect((try Config.parse(&.{})).repo == null);
     try std.testing.expect((try Config.parse(&.{"--components"})).components);
     try std.testing.expectError(error.InvalidArguments, Config.parse(&.{ "--repo", "." }));

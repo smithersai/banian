@@ -17,6 +17,18 @@ Banian gives developers and coding agents separate workspaces that share unchang
 
 The meter counts logical file bytes across both branches. “Saved” means bytes you avoid copying. If the numbers differ, check for extra files or a trailing newline.
 
+## Review and commit offline
+
+From a Banian checkout, open a local review in your browser for a local Git project with Python 3 and Git installed.
+
+```sh
+python3 -I local_review/server.py --repo /path/to/project --open
+```
+
+On Mac, open the project in the built app and choose **Changes → Local review**. Save the changes and issue title, review the full diff, approve it and run a check. Commit to an unused local branch. The original checkout and staging area stay in place. Nothing is pushed.
+
+Read the [local review guide](local_review/README.md) for prerequisites, custom tests, history and recovery.
+
 ## Source
 
 - [Web](web) holds the website, browser workspace, [components](web/CONTROLS.md), pairing Worker and [public guides](docs).
