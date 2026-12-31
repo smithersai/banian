@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Local review · Banian</title>
+  <link rel="stylesheet" href="./review.css">
+  <script defer src="./review.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="currentColor" class="product-symbol" aria-hidden="true">
+  <path fill-rule="evenodd" d="M.7 17.4Q.5 13 5.3 11.7Q5.6 6.6 12.6 6.5C16.2 1 24.9 1.5 28 6.9Q34 6.5 34.9 11.8Q39.8 13.1 39.3 17.5Q39 21.2 34 20.3C33.8 27 33.3 32.2 37.5 34Q33.1 33 29 34C32.1 31.4 31.8 26.5 31.6 20.9L29.7 21.5Q29.6 26.5 28.7 29Q28 25.8 28.1 22.3C20.1 27 22.1 33.5 30.7 37Q24.4 37 20 34.6Q15.8 37 9.1 37C18.8 33.2 19 26.4 12.2 22.6Q12.3 27.6 11.2 30.7Q10.5 26.5 10.6 21.7L8.5 21C8.1 27.3 8 31.7 11 34Q6.8 33 2.6 34C6.7 31.8 6.2 27 6 20.4Q.9 21 .7 17.4Z
+    M4.2 16.2Q11.4 15.3 17.4 21.9Q17 14.6 8.7 10.6Q14 14.8 13.3 17.1Q9 15 4.2 16.2Z
+    M19.9 20.4C17.4 16.8 18 11.8 20.7 7.1Q20 11.7 21 14.9Q25 10.3 29.7 10.3Q23.8 12.7 19.9 20.4Z
+    M22.8 22.5Q25.7 15.1 36.1 15.7Q28.9 17.3 22.8 22.5Z"/>
+</svg>Banian <span>Local review</span></h1>
+    <button type="button" id="reload" class="quiet">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Reload
+    </button>
+  </header>
+
+  <main id="workspace" tabindex="-1">
+    <div id="alert" role="alert" hidden></div>
+    <p id="activity" role="status" aria-live="polite">Opening the local workspace…</p>
+    <div id="app" hidden>
+      <details id="identity">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 8v8m0 0c0-6 12-2 12-8"/></svg>
+          <bdi id="branch"></bdi>
+          <span id="treeLabel"></span><span id="privacy">Local only</span>
+        </summary>
+        <dl id="ids"></dl>
+        <p id="origin"></p>
+      </details>
+      <div class="tabs" role="tablist" aria-label="Workspace">
+        <button id="filesTab" role="tab" aria-controls="files" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v11H3zM3 11h18"/></svg>Files
+        </button>
+        <button id="reviewTab" role="tab" aria-controls="review" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 9h6m-3-3v6m-3 4h6"/></svg>Review
+        </button>
+        <button id="checksTab" role="tab" aria-controls="checks" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Checks
+        </button>
+        <button id="commitTab" role="tab" aria-controls="commit" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M2 12h5m10 0h5"/></svg>Commit
+        </button>
+        <button id="historyTab" role="tab" aria-controls="history" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>History
+        </button>
+      </div>
+      <p id="pending" class="notice" hidden></p>
+
+      <section id="files" role="tabpanel" aria-labelledby="filesTab" class="desk">
+        <div class="sidebar">
+          <div class="row"><h2>Tracked files</h2><span id="count"></span></div>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+            <input type="search" placeholder="Search files" aria-label="Search files" autocomplete="off" id="search">
+          </label>
+          <div id="paths"></div>
+        </div>
+        <div class="editor">
+          <div id="welcome">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 7h18l10 10v24H10zM27 7v11h11M17 25h14M17 32h9"/></svg>
+            <h2>Open a file</h2>
+            <p id="intro"></p>
+          </div>
+          <form id="edit" hidden>
+            <div class="row"><label id="filename" for="source"></label><span id="saveStatus"></span></div>
+            <textarea id="source" aria-label="File content" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+            <div class="row">
+              <span id="position"></span>
+              <div class="actions">
+                <button id="discard" type="button" class="quiet" hidden>Discard unsaved edits</button>
+                <button id="save" class="primary" type="submit" aria-keyshortcuts="Control+s Meta+s">Save draft</button>
+              </div>
+            </div>
+          </form>
+          <div class="foot row"><span id="changeCount"></span><button data-go="review">Review changes →</button></div>
+        </div>
+      </section>
+
+      <section id="review" role="tabpanel" aria-labelledby="reviewTab" hidden>
+        <div class="row"><h2>Review changes</h2><span id="approval"></span></div>
+        <form id="issueForm" class="inline">
+          <label>Issue title<input id="issue" type="text" placeholder="What does this change fix?" required autocomplete="off"></label>
+          <button id="saveIssue" type="submit">Save issue</button>
+        </form>
+        <p>All saved changes against the Git parent. Only the files in this diff will change in the commit.</p>
+        <dl id="comparison"></dl>
+        <div class="row">
+          <h3 id="diffTitle">Git parent diff</h3>
+          <label class="toggle"><input id="wrap" type="checkbox" checked> Wrap lines</label>
+        </div>
+        <pre id="diff" tabindex="0" aria-label="Git parent diff"></pre>
+        <div class="foot row"><span id="reviewHint"></span>
+          <div class="actions"><button id="approve" class="primary">Approve changes</button>
+            <button data-go="checks" id="nextCheck">Go to checks →</button></div>
+        </div>
+      </section>
+
+      <section id="checks" role="tabpanel" aria-labelledby="checksTab" hidden>
+        <div class="row"><h2>Check the tree</h2><span id="checkLabel"></span></div>
+        <p>Run a check on the saved Git tree. A result stays with the version that ran it.</p>
+        <form id="checkForm" class="inline">
+          <label>Check command<input id="command" value="git diff --check" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="commandHelp"></label>
+          <button class="primary" id="run" type="submit">Run check</button>
+        </form>
+        <p id="commandHelp">Use the default whitespace check or an exact line search with <code>grep -Fxq 'text' path</code>.</p>
+        <div class="actions">
+          <button type="button" id="defaultCheck" class="quiet">Use default check</button>
+          <button type="button" id="customCheck" class="quiet" hidden>Use configured check</button>
+        </div>
+        <p id="running" role="status"></p>
+        <div id="result"></div>
+        <div class="foot row"><span id="checkHint"></span><button data-go="commit" id="nextCommit">Go to commit →</button></div>
+      </section>
+
+      <section id="commit" role="tabpanel" aria-labelledby="commitTab" hidden>
+        <h2>Commit locally</h2>
+        <p>Create a new branch from the Git parent. Your checked-out branch, staged changes and working files stay in place. Nothing is pushed.</p>
+        <dl id="summary"></dl>
+        <form id="commitForm">
+          <label>New branch<input id="destination" placeholder="Enter a new branch name" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label>Commit message<textarea id="message" rows="3" required placeholder="Describe the reviewed change"></textarea></label>
+          <div class="foot row"><span id="commitHint"></span><button class="primary" id="keep" type="submit">Commit to new branch</button></div>
+        </form>
+        <div id="receipt" hidden><h3>Local commit</h3><dl id="kept"></dl></div>
+      </section>
+
+      <section id="history" role="tabpanel" aria-labelledby="historyTab" hidden>
+        <h2>Version history</h2>
+        <p>Restoring creates a new draft and keeps the current one in history. Review and check the restored changes again.</p>
+        <div id="versions"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -74,7 +74,9 @@ export function mount(root, branchExport) {
   const githubLabel = el("label", "Public GitHub repository")
   repo.id = githubLabel.htmlFor = "github-repo"
   advanced.append(githubLabel, form,
-    el("p", "Banian requests the file list and selected files directly from GitHub."))
+    el("p", "Banian requests the file list and selected files directly from GitHub."),
+    el("p", "For offline Git review and commits, run this from a Banian checkout with your project path."),
+    el("code", "python3 -I local_review/server.py --repo /path/to/project --open"))
   const choose = button("Choose a folder", () => local.click(), "choose-folder", { variant: "primary" })
   home.append(welcome, choose, local, advanced, notice)
   root.replaceChildren(home)

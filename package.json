@@ -7,6 +7,7 @@
     "build": "node web/build.mjs",
     "preview": "npm run build && python3 -I web/preview.py",
     "check:preview": "npm run build && node --test checks/build.test.mjs checks/output.test.mjs checks/preview.test.mjs",
+    "review": "python3 -I -B local_review/server.py",
     "test": "bash web/check.sh",
     "verify:release": "node checks/release.mjs",
     "test:live": "GROVE_LIVE=1 playwright test --config web/playwright.config.mjs workspace.spec.mjs text-export.spec.mjs components.spec.mjs local.spec.mjs"
