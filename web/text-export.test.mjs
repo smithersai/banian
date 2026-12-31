@@ -46,3 +46,25 @@ test("the caret disambiguates edits on either side of the same mixed line break"
   await checkBytes(create().edit(deleted, 8), "\uFEFFone\r\ntwo\nfour")
   await checkBytes(create().edit(deleted, 7), "\uFEFFone\r\ntwo\r\nfour")
 })
+
+test("whole-line insert, typing and deletion preserve every adjacent separator combination", async () => {
+  const separators = ["\n", "\r\n", "\r"]
+  const before = "🌱\ntwo\n"
+  const after = "three\nfour"
+  for (const bom of ["", "\uFEFF"]) {
+    for (const first of separators) for (const second of separators) for (const third of separators) {
+      const prefix = bom + "🌱" + first + "two" + second
+      const suffix = "three" + third + "four"
+      const input = Buffer.from(prefix + suffix)
+      for (const action of ["insert", "type", "delete"]) {
+        const file = textVersion(input)
+        const remove = action === "delete"
+        const left = before + (remove ? "" : "new\n")
+        if (action === "type") file.edit(before + "new" + after, before.length + 3)
+        const edited = file.edit(left + (remove ? "four" : after), left.length)
+        await checkBytes(edited, prefix + (remove ? "four" : "new" + first + suffix))
+        await checkBytes(file.edit(file.text, before.length), input)
+      }
+    }
+  }
+})
