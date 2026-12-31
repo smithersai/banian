@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, truncate, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { test, expect } from "./browser.fixture.mjs"
 
@@ -1066,6 +1066,95 @@ test("a failed branch ZIP keeps edits and retries without exporting a partial tr
   await expect(status).toContainText("Check your downloads")
   await extractBranch(zip, info.outputPath("retry"), { ...files, "README.md": "oak" })
   expect(downloads).toHaveLength(1)
+})
+
+test("canceling a ZIP preserves both exit warnings and the latest draft for retry", async ({ page, context }, info) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto("/app/")
+  await checkWelcome(page)
+  await context.setOffline(true)
+  const files = { "README.md": "seed", "other.bin": Buffer.from([0, 255]) }
+  const source = await choose(page, info, files)
+  const editor = page.getByLabel("File content")
+  await expect(editor).toHaveValue("seed")
+  await fork(page, "canopy")
+  await editor.fill("draft")
+
+  const cdp = await context.newCDPSession(page)
+  const { targetInfo: { browserContextId } } = await cdp.send("Target.getTargetInfo")
+  const downloadPath = info.outputPath("downloads")
+  await mkdir(downloadPath)
+  async function save(behavior) {
+    await cdp.send("Browser.setDownloadBehavior", { browserContextId, behavior, downloadPath, eventsEnabled: true })
+    const pending = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Download branch ZIP" }).click()
+    const download = await pending
+    expect(download.suggestedFilename()).toBe("banian-canopy.zip")
+    return download.failure()
+  }
+  expect(await save("deny")).toBe("canceled")
+  expect(await readdir(downloadPath)).toEqual([])
+  await expect(page.locator(".branch-export [role=status]")).toContainText("Check your downloads")
+  const dialogs = []
+  page.on("dialog", dialog => { dialogs.push(dialog.type()); return dialog.dismiss() })
+  await page.getByRole("button", { name: "← Projects" }).click()
+  expect(dialogs).toEqual(["confirm"])
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => dialogs).toEqual(["confirm", "beforeunload"])
+  await expect(editor).toHaveValue("draft")
+  await editor.fill("revised draft")
+  expect(await save("allow")).toBeNull()
+  expect(await readdir(downloadPath)).toEqual(["banian-canopy.zip"])
+  await extractBranch(join(downloadPath, "banian-canopy.zip"), info.outputPath("retry"), {
+    ...files, "README.md": "revised draft"
+  })
+  await page.getByLabel("Select branch").selectOption("main")
+  await expect(editor).toHaveValue("seed")
+  expect(await readFile(join(source, "README.md"), "utf8")).toBe("seed")
+})
+
+test("ZIP counts edited bytes at the 128 MiB limit and still offers a file one byte over", async ({ page }, info) => {
+  test.slow()
+  const root = info.outputPath("project")
+  await mkdir(root)
+  await writeFile(join(root, "README.md"), "seed")
+  await writeFile(join(root, "asset.bin"), "")
+  // A sparse file keeps fixture creation cheap. The last four bytes are a single UTF-8 character.
+  await truncate(join(root, "asset.bin"), 128 * 1024 * 1024 - 4)
+  await page.goto("/app/")
+  await checkWelcome(page)
+  await page.context().setOffline(true)
+  await openFolder(page, root)
+  const editor = page.getByLabel("File content")
+  const zip = page.getByRole("button", { name: "Download branch ZIP" })
+  const downloads = []
+  page.on("download", file => downloads.push(file.suggestedFilename()))
+  await expect(editor).toHaveValue("seed")
+  await editor.fill("🌱!")
+  await zip.click()
+  await expect(page.locator(".branch-export [role=status]")).toContainText("exceeds the 128 MiB")
+  await expect(editor).toHaveValue("🌱!")
+  expect(downloads).toEqual([])
+  const fallback = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download file" }).click()
+  expect(await readFile(await (await fallback).path(), "utf8")).toBe("🌱!")
+
+  await editor.fill("🌱")
+  const pending = page.waitForEvent("download")
+  await zip.click()
+  const archive = await (await pending).path()
+  expect(downloads).toEqual(["README.md", "banian-main.zip"])
+  execFileSync("python3", ["-I", "-c", `
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    assert sorted(archive.namelist()) == ["README.md", "asset.bin"]
+    assert archive.read("README.md") == "🌱".encode()
+    assert archive.getinfo("asset.bin").file_size == 128 * 1024 * 1024 - 4
+    with archive.open("asset.bin") as stream:
+        while chunk := stream.read(1024 * 1024):
+            assert chunk == bytes(len(chunk))
+`, archive])
+  expect(await readFile(join(root, "README.md"), "utf8")).toBe("seed")
 })
 
 test("local read recovery separates permission failures, binary data and UTF-8", async ({ page }, info) => {
